@@ -447,7 +447,7 @@ ul.mainmenu li > [aria-current="page"],
 .site-content h1 {
 	margin: 0 0 24px;
 	color: #1f231f;
-	font-size: clamp(40px, 4.6vw, 59px);
+	font-size: clamp(40px, 4.6vw, 49px);
 	font-weight: 650;
 	letter-spacing: -0.045em;
 	line-height: 1;
@@ -786,7 +786,7 @@ ul.mainmenu li > [aria-current="page"],
 .site-content .home-hero__title {
 	margin: 34px 0 24px;
 	color: #fff;
-	font-size: clamp(52px, 5vw, 76px);
+	font-size: clamp(52px, 5vw, 66px);
 	font-weight: 800;
 	letter-spacing: -0.055em;
 	line-height: 0.98;
@@ -1320,10 +1320,13 @@ ul.mainmenu li > [aria-current="page"],
 .contact-form-fallback h1 {
 	margin: 0;
 	color: #1f231f;
-	font-size: clamp(28px, 3vw, 40px);
 	font-weight: 650;
 	letter-spacing: -.035em;
 	line-height: 1.1;
+}
+
+.contact-request-card__header h2 {
+	font-size: clamp(28px, 3vw, 40px);
 }
 
 .contact-request-card__header p,
@@ -4490,7 +4493,7 @@ background-color: coral;
 
 	.site-content .home-hero__title {
 		margin-top: 28px;
-		font-size: clamp(20px, 6vw, 28px);
+		font-size: clamp(32px, 9vw, 44px);
 	}
 
 	.home-hero__description {
@@ -4526,8 +4529,9 @@ background-color: coral;
 		margin-top: 30px;
 	}
 
-	.home-offers__heading h2 {
-		font-size: clamp(38px, 11vw, 50px);
+	.home-offers__heading h2,
+	.home-benefits__heading h2 {
+		font-size: clamp(28px, 8vw, 40px);
 	}
 
 	.home-offers__cards {
@@ -4545,10 +4549,6 @@ background-color: coral;
 	.home-benefits__inner {
 		padding-top: 68px;
 		padding-bottom: 72px;
-	}
-
-	.home-benefits__heading h2 {
-		font-size: clamp(38px, 11vw, 50px);
 	}
 
 	.home-benefits__cards {
