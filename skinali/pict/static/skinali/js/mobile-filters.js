@@ -7,21 +7,28 @@
     '.finished-work-types a'
   ].join(', ');
   const triggers = document.querySelectorAll('[data-mobile-filter-open]');
+  const dialogScrollPositions = new WeakMap();
 
   function getPageKey(url) {
-    return `${url.pathname}${url.search}`;
+    const query = new URLSearchParams(url.search).toString();
+    return query ? `${url.pathname}?${query}` : url.pathname;
   }
 
-  function saveScrollPosition(targetUrl) {
+  function getScrollPosition() {
+    return { left: window.scrollX, top: window.scrollY };
+  }
+
+  function saveScrollPosition(targetUrl, source) {
     if (targetUrl.origin !== window.location.origin) {
       return;
     }
 
+    const position = dialogScrollPositions.get(source.closest('.mobile-filter-dialog'))
+      ?? getScrollPosition();
     try {
       window.sessionStorage.setItem(FILTER_SCROLL_STORAGE_KEY, JSON.stringify({
         pageKey: getPageKey(targetUrl),
-        left: window.scrollX,
-        top: window.scrollY
+        ...position
       }));
     } catch (error) {
       // Недоступный sessionStorage не должен мешать обычному переходу.
@@ -43,7 +50,7 @@
     }
 
     const targetUrl = new URL(link.href, window.location.href);
-    saveScrollPosition(targetUrl);
+    saveScrollPosition(targetUrl, link);
   }
 
   function getFormTargetUrl(form) {
@@ -97,8 +104,10 @@
       window.requestAnimationFrame(restore);
     });
     window.addEventListener('load', () => {
-      restore();
-      window.history.scrollRestoration = previousScrollRestoration;
+      window.requestAnimationFrame(() => {
+        restore();
+        window.history.scrollRestoration = previousScrollRestoration;
+      });
     }, { once: true });
   }
 
@@ -163,7 +172,7 @@
     });
     allColorsButton?.addEventListener('click', clearColorSelection);
     form.addEventListener('submit', () => {
-      saveScrollPosition(getFormTargetUrl(form));
+      saveScrollPosition(getFormTargetUrl(form), form);
     });
     form.closest('dialog')?.addEventListener('close', () => {
       form.reset();
@@ -211,10 +220,11 @@
     trigger.addEventListener('click', () => {
       const dialogId = trigger.dataset.mobileFilterOpen;
       const dialog = document.getElementById(dialogId);
-      if (!dialog) {
+      if (!dialog || dialog.hasAttribute('open')) {
         return;
       }
 
+      dialogScrollPositions.set(dialog, getScrollPosition());
       setExpanded(dialogId, true);
       if (typeof dialog.showModal === 'function') {
         dialog.showModal();
@@ -248,6 +258,7 @@
     window.addEventListener('resize', () => scheduleDialogScrollButtonUpdate(dialog));
 
     dialog.addEventListener('close', () => {
+      dialogScrollPositions.delete(dialog);
       setExpanded(dialog.id, false);
       if (scrollDownButton) {
         scrollDownButton.hidden = true;

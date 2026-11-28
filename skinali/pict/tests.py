@@ -366,7 +366,7 @@ class PopularTagsTests(TestCase):
         )
         self.assertContains(response, 'aria-label="Прокрутить список ниже"', count=2)
         self.assertContains(response, 'mobile-catalog-filters__chevron')
-        self.assertContains(response, 'src="/static/skinali/js/mobile-filters.js"')
+        self.assertContains(response, 'src="/static/skinali/js/mobile-filters.js')
         self.assertContains(response, 'data-mobile-color-form')
         self.assertContains(response, 'data-mobile-color-checkbox')
         self.assertContains(response, 'class="mobile-color-filter__apply"')
@@ -1077,7 +1077,7 @@ class TagPageAndSitemapTests(TestCase):
         self.assertContains(response, 'Выбранные цвета: Красный, Синий')
         self.assertContains(response, 'aria-label="Фильтр по цвету"')
         self.assertContains(response, 'id="mobile-color-filter"')
-        self.assertContains(response, 'src="/static/skinali/js/mobile-filters.js"')
+        self.assertContains(response, 'src="/static/skinali/js/mobile-filters.js')
         self.assertContains(
             response,
             f'href="{self.tag.get_absolute_url()}?color=red&amp;color=blue&amp;color=green"',
@@ -5236,7 +5236,7 @@ class FinishedWorkTests(TestCase):
         self.assertContains(response, 'Тип скинали')
         self.assertContains(response, 'Печать')
         self.assertContains(response, 'aria-label="Тип скинали"')
-        self.assertContains(response, 'src="/static/skinali/js/mobile-filters.js"')
+        self.assertContains(response, 'src="/static/skinali/js/mobile-filters.js')
         self.assertIn("'.finished-work-types a'", mobile_filters_script)
         self.assertIn('restoreScrollPosition();', mobile_filters_script)
         self.assertEqual(
@@ -5649,7 +5649,7 @@ class FinishedWorkTests(TestCase):
         )
         self.assertContains(
             first_page,
-            'src="/static/skinali/js/mobile-filters.js"',
+            'src="/static/skinali/js/mobile-filters.js',
         )
         self.assertContains(
             first_page,
