@@ -7,6 +7,7 @@
     '.finished-work-types a'
   ].join(', ');
   const triggers = document.querySelectorAll('[data-mobile-filter-open]');
+  const mobileFilters = document.querySelector('.mobile-catalog-filters');
   const dialogScrollPositions = new WeakMap();
 
   function getPageKey(url) {
@@ -16,6 +17,12 @@
 
   function getScrollPosition() {
     return { left: window.scrollX, top: window.scrollY };
+  }
+
+  function getMobileFiltersTop() {
+    return mobileFilters?.getClientRects().length
+      ? mobileFilters.getBoundingClientRect().top
+      : null;
   }
 
   function saveScrollPosition(targetUrl, source) {
@@ -94,9 +101,16 @@
     });
 
     const restore = () => {
-      if (!userInteracted) {
-        window.scrollTo(savedScroll.left, savedScroll.top);
+      if (userInteracted) {
+        return;
       }
+
+      // Заголовок и описание могут изменить положение фильтров на новой странице.
+      const filterTop = getMobileFiltersTop();
+      const top = filterTop !== null && Number.isFinite(savedScroll.filterTop)
+        ? window.scrollY + filterTop - savedScroll.filterTop
+        : savedScroll.top;
+      window.scrollTo(savedScroll.left, top);
     };
 
     window.requestAnimationFrame(() => {
@@ -224,7 +238,10 @@
         return;
       }
 
-      dialogScrollPositions.set(dialog, getScrollPosition());
+      dialogScrollPositions.set(dialog, {
+        ...getScrollPosition(),
+        filterTop: getMobileFiltersTop()
+      });
       setExpanded(dialogId, true);
       if (typeof dialog.showModal === 'function') {
         dialog.showModal();

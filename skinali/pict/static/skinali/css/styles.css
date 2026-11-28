@@ -24,6 +24,7 @@ body {
 a[href],
 [aria-haspopup="dialog"],
 [data-mobile-filter-open],
+.mobile-menu-toggle,
 .mobile-filter-dialog {
 	-webkit-tap-highlight-color: transparent;
 }

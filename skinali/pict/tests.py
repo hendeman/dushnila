@@ -403,7 +403,7 @@ class PopularTagsTests(TestCase):
         self.assertIn("'.mobile-filter-dialog a'", mobile_filters_script)
         self.assertIn('window.sessionStorage.setItem', mobile_filters_script)
         self.assertIn(
-            'window.scrollTo(savedScroll.left, savedScroll.top);',
+            'window.scrollTo(savedScroll.left, top);',
             mobile_filters_script,
         )
         self.assertIn("form.addEventListener('submit'", mobile_filters_script)
