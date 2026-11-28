@@ -1,8 +1,25 @@
+{% with color_count=selected_colors|length %}
 <button type="button"
         class="mobile-catalog-filters__trigger{% if selected_colors %} is-selected{% endif %}"
         data-mobile-filter-open="mobile-color-filter"
         aria-controls="mobile-color-filter"
-        aria-expanded="false">
-  <span class="mobile-catalog-filters__chevron" aria-hidden="true"></span>
-  <span>{% if selected_colors|length == 1 %}{{ selected_colors.0 }}{% elif selected_colors %}Выбрано: {{ selected_colors|length }}{% else %}Все цвета{% endif %}</span>
+        aria-expanded="false"
+        {% if color_count %}aria-label="{{ color_count }} цвет{{ color_count|pluralize:',а' }}: {{ selected_color_names }}"{% endif %}>
+  <span class="mobile-catalog-filters__icon{% if color_count %} mobile-catalog-filters__icon--swatches{% endif %}" aria-hidden="true">
+    {% if color_count %}
+      {% for color in selected_colors %}
+        <span class="mobile-catalog-filters__swatch" style="--filter-swatch: {{ color.slug_color }};"></span>
+      {% endfor %}
+    {% else %}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+        <path d="M12 3a9 9 0 1 0 0 18h1.5a1.5 1.5 0 0 0 1.1-2.52 1.5 1.5 0 0 1 1.1-2.48h1.8a3.5 3.5 0 0 0 3.5-3.5A9.5 9.5 0 0 0 12 3Z"></path>
+        <path d="M7.5 11.5h.01M10 7.5h.01M14.5 7.5h.01M17.5 11.5h.01"></path>
+      </svg>
+    {% endif %}
+  </span>
+  <span class="mobile-catalog-filters__label">
+    <span>{% if color_count %}{{ color_count }} цвет{{ color_count|pluralize:',а' }}{% else %}Все цвета{% endif %}</span>
+    <span class="mobile-catalog-filters__chevron" aria-hidden="true"></span>
+  </span>
 </button>
+{% endwith %}

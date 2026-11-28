@@ -371,10 +371,18 @@ class PopularTagsTests(TestCase):
         self.assertContains(response, 'data-mobile-color-checkbox')
         self.assertContains(response, 'class="mobile-color-filter__apply"')
         self.assertContains(response, 'Применить цвета')
+        self.assertContains(response, 'Можно выбрать до 3 цветов.')
         self.assertContains(
             response,
-            'Можно выбрать до 3 цветов. После выбора нажмите кнопку '
-            '«Применить цвета».',
+            '<span class="mobile-color-filter__count" '
+            'data-mobile-color-count role="status"></span>',
+            html=True,
+        )
+        self.assertNotContains(response, '0 из 3')
+        response_html = response.content.decode()
+        self.assertLess(
+            response_html.index('class="mobile-color-filter__apply"'),
+            response_html.index('data-mobile-color-clear'),
         )
         self.assertNotContains(response, 'data-mobile-color-reset')
         self.assertContains(
@@ -402,34 +410,18 @@ class PopularTagsTests(TestCase):
         self.assertIn('clearColorSelection', mobile_filters_script)
         self.assertIn('updateDialogScrollButton', mobile_filters_script)
         self.assertIn(
-            'dialog.scrollHeight - dialog.clientHeight - dialog.scrollTop',
+            'list.scrollHeight - list.clientHeight - list.scrollTop',
             mobile_filters_script,
         )
-        self.assertIn("dialog.addEventListener('scroll'", mobile_filters_script)
-        self.assertIn('dialog.scrollBy({', mobile_filters_script)
-        self.assertIn('.mobile-color-filter__apply {', styles)
-        self.assertIn('background: #1f2722;', styles)
-        self.assertIn('border-radius: 3px;', styles)
-        self.assertIn('color: #fff;', styles)
+        self.assertIn("list?.addEventListener('scroll'", mobile_filters_script)
+        self.assertIn('list?.scrollBy({', mobile_filters_script)
+        self.assertIn(
+            '.mobile-filter-dialog__item.is-selected {\n'
+            '\t\tcolor: #4e6946;\n'
+            '\t\tbackground-color: #eaf0e4;',
+            styles,
+        )
         self.assertIn('.mobile-filter-dialog__check[hidden] {', styles)
-        self.assertIn(
-            '.mobile-filter-dialog__item--color.is-selected {\n'
-            '\t\tbackground-color: #f2f2f2;',
-            styles,
-        )
-        self.assertIn('inset 0 0 0 1px #6f8a68,', styles)
-        self.assertIn(
-            'inset 0 0 12px rgba(111, 138, 104, .24);',
-            styles,
-        )
-        self.assertIn(
-            '.mobile-filter-dialog__item--color > '
-            '.mobile-filter-dialog__check {',
-            styles,
-        )
-        self.assertIn('position: absolute;', styles)
-        self.assertIn('width: 24px;', styles)
-        self.assertIn('height: 24px;', styles)
         self.assertIn('.mobile-filter-dialog__scroll-down {', styles)
         self.assertIn('background: rgba(242, 242, 242, .82);', styles)
         self.assertIn('border-radius: 8px;', styles)
@@ -733,6 +725,19 @@ class PopularTagsTests(TestCase):
         self.assertContains(response, 'class="color-filter__options"')
         self.assertContains(response, 'mobile-filter-dialog__item--color is-selected')
         self.assertContains(response, 'mobile-filter-dialog__check')
+        self.assertContains(response, 'aria-label="1 цвет: Красный"')
+        self.assertContains(
+            response,
+            '<span class="mobile-catalog-filters__swatch" '
+            'style="--filter-swatch: red;"></span>',
+            html=True,
+        )
+        self.assertContains(
+            response,
+            '<span class="mobile-color-filter__count" '
+            'data-mobile-color-count role="status">1 из 3</span>',
+            html=True,
+        )
         self.assertContains(response, self.first_category.cat)
         self.assertContains(response, self.selected_color.color)
         self.assertContains(
@@ -818,6 +823,14 @@ class PopularTagsTests(TestCase):
             'class="mobile-filter-dialog__item '
             'mobile-filter-dialog__item--color is-selected"',
         )
+        self.assertContains(response, 'aria-label="2 цвета: Красный, Синий"')
+        self.assertContains(response, 'class="mobile-catalog-filters__swatch"', count=2)
+        self.assertContains(
+            response,
+            '<span class="mobile-color-filter__count" '
+            'data-mobile-color-count role="status">2 из 3</span>',
+            html=True,
+        )
         self.assertContains(
             response,
             '<input class="mobile-color-filter__checkbox" type="checkbox" '
@@ -871,6 +884,13 @@ class PopularTagsTests(TestCase):
         )
         self.assertContains(response, 'color-option color-option--disabled')
         self.assertContains(response, 'mobile-filter-dialog__item--color is-disabled')
+        self.assertContains(response, 'class="mobile-catalog-filters__swatch"', count=3)
+        self.assertContains(
+            response,
+            '<span class="mobile-color-filter__count" '
+            'data-mobile-color-count role="status">3 из 3</span>',
+            html=True,
+        )
         self.assertNotContains(response, 'color=yellow')
 
     def test_catalog_shows_empty_state_when_selected_colors_have_no_results(self):

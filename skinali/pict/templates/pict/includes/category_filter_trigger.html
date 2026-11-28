@@ -3,6 +3,16 @@
         data-mobile-filter-open="mobile-category-filter"
         aria-controls="mobile-category-filter"
         aria-expanded="false">
-  <span class="mobile-catalog-filters__chevron" aria-hidden="true"></span>
-  <span>{% if selected_category %}{{ selected_category.cat }}{% else %}Все категории{% endif %}</span>
+  <span class="mobile-catalog-filters__icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+      <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+      <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+      <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+      <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+    </svg>
+  </span>
+  <span class="mobile-catalog-filters__label">
+    <span>{% if selected_category %}{{ selected_category.cat }}{% else %}Все категории{% endif %}</span>
+    <span class="mobile-catalog-filters__chevron" aria-hidden="true"></span>
+  </span>
 </button>

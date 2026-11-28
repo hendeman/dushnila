@@ -112,6 +112,7 @@
     );
     const allColorsButton = form.querySelector('[data-mobile-color-clear]');
     const allColorsCheck = form.querySelector('[data-mobile-color-all-check]');
+    const colorCount = form.querySelector('[data-mobile-color-count]');
     const maxColors = Number.parseInt(form.dataset.maxColors, 10) || 3;
 
     const updateColorSelection = () => {
@@ -143,6 +144,9 @@
       }
       if (allColorsCheck) {
         allColorsCheck.hidden = !allColorsSelected;
+      }
+      if (colorCount) {
+        colorCount.textContent = allColorsSelected ? '' : `${selectedCount} из ${maxColors}`;
       }
     };
 
@@ -181,20 +185,19 @@
       dialog.close();
     } else {
       dialog.removeAttribute('open');
-      setExpanded(dialog.id, false);
+      dialog.dispatchEvent(new Event('close'));
     }
   }
 
   function updateDialogScrollButton(dialog) {
     const button = dialog.querySelector('[data-mobile-filter-scroll-down]');
-    if (!button) {
+    const list = dialog.querySelector('.mobile-filter-dialog__list');
+    if (!button || !list) {
       return;
     }
 
-    const remainingScroll = dialog.scrollHeight - dialog.clientHeight - dialog.scrollTop;
-    const canScrollDown = dialog.scrollHeight > dialog.clientHeight + 1
-      && remainingScroll > 1;
-    button.hidden = !dialog.open || !canScrollDown;
+    const remainingScroll = list.scrollHeight - list.clientHeight - list.scrollTop;
+    button.hidden = !dialog.hasAttribute('open') || remainingScroll <= 1;
   }
 
   function scheduleDialogScrollButtonUpdate(dialog) {
@@ -224,21 +227,22 @@
 
   document.querySelectorAll('.mobile-filter-dialog').forEach((dialog) => {
     const scrollDownButton = dialog.querySelector('[data-mobile-filter-scroll-down]');
+    const list = dialog.querySelector('.mobile-filter-dialog__list');
 
     dialog.querySelectorAll('[data-mobile-filter-close]').forEach((button) => {
       button.addEventListener('click', () => closeDialog(dialog));
     });
 
     scrollDownButton?.addEventListener('click', () => {
-      dialog.scrollBy({
-        top: Math.max(160, Math.round(dialog.clientHeight * 0.75)),
+      list?.scrollBy({
+        top: Math.round(list.clientHeight * 0.75),
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
           ? 'auto'
           : 'smooth'
       });
     });
 
-    dialog.addEventListener('scroll', () => updateDialogScrollButton(dialog), {
+    list?.addEventListener('scroll', () => updateDialogScrollButton(dialog), {
       passive: true
     });
     window.addEventListener('resize', () => scheduleDialogScrollButtonUpdate(dialog));
