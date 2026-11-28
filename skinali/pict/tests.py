@@ -507,8 +507,9 @@ class PopularTagsTests(TestCase):
         )
         self.assertNotContains(response, '?v=')
         self.assertContains(response, 'data-catalog-favorite-toggle')
-        self.assertContains(response, 'skinali/images/icon-favorite-inactive.png')
-        self.assertContains(response, 'skinali/images/icon-favorite-active.png')
+        self.assertContains(response, '<svg class="catalog-favorite-toggle__icon" width="24" height="24"')
+        self.assertNotContains(response, 'skinali/images/icon-favorite-inactive.png')
+        self.assertNotContains(response, 'skinali/images/icon-favorite-active.png')
 
     def test_catalog_places_popular_images_before_newer_regular_images(self):
         popular_picture = Pict.objects.get(name=100)
@@ -4867,6 +4868,7 @@ class SessionFavoritesTests(TestCase):
         ).read_text(encoding='utf-8')
 
         self.assertNotContains(response, 'data-favorites-menu hidden')
+        self.assertContains(response, 'class="site-navigation-favorites__icon"', count=2)
         self.assertContains(
             response,
             '<span class="mainmenu__favorites-count" data-favorites-count>1</span>',
@@ -5257,6 +5259,7 @@ class FinishedWorkTests(TestCase):
         self.assertContains(response, 'aria-label="Открыть изображение №701"')
         self.assertContains(response, f'alt="{self.catalog_image.alt}"')
         self.assertContains(response, 'class="catalog-favorite-toggle"')
+        self.assertContains(response, '<svg class="catalog-favorite-toggle__icon" width="24" height="24"')
         self.assertContains(
             response,
             f'data-favorite-url="{reverse("favorite_toggle", args=[self.catalog_image.pk])}"',

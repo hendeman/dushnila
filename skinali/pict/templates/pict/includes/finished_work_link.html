@@ -1,4 +1,4 @@
-{% load static thumbnail %}
+{% load thumbnail %}
 <a class="{{ link_class }}"
    data-fancybox="{% if gallery_image_id %}image-finished-works-{{ gallery_image_id }}{% else %}finished-works{% endif %}"
    {% if work.catalog_image %}
@@ -80,18 +80,7 @@
                       aria-pressed="{% if work.catalog_image.pk in favorite_ids %}true{% else %}false{% endif %}"
                       aria-label="{% if work.catalog_image.pk in favorite_ids %}Удалить из избранного{% else %}Добавить в избранное{% endif %}"
                       title="{% if work.catalog_image.pk in favorite_ids %}Удалить из избранного{% else %}Добавить в избранное{% endif %}">
-                <img class="catalog-favorite-toggle__icon catalog-favorite-toggle__icon--inactive"
-                     src="{% static 'skinali/images/icon-favorite-inactive.png' %}"
-                     width="20"
-                     height="20"
-                     alt=""
-                     aria-hidden="true">
-                <img class="catalog-favorite-toggle__icon catalog-favorite-toggle__icon--active"
-                     src="{% static 'skinali/images/icon-favorite-active.png' %}"
-                     width="20"
-                     height="20"
-                     alt=""
-                     aria-hidden="true">
+                {% include 'pict/includes/favorite_star.html' with icon_class='catalog-favorite-toggle__icon' size=24 only %}
               </button>
             </div>
           </dd>

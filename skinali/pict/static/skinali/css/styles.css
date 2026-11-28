@@ -139,10 +139,11 @@ ul.mainmenu li > [aria-current="page"],
 .site-navigation-shortcut > [aria-current="page"],
 .site-navigation-favorites a,
 .site-navigation-favorites > [aria-current="page"] {
+	--navigation-link-color: #1f231f;
 	position: relative;
-	display: inline-flex;
+	display: flex;
 	align-items: center;
-	color: #1f231f;
+	color: var(--navigation-link-color);
 	text-decoration: none;
 	white-space: nowrap;
 	font-size: 14px;
@@ -165,20 +166,45 @@ ul.mainmenu li > [aria-current="page"],
 	color: #6f8a68;
 }
 
+:is(.mainmenu__favorites, .site-navigation-favorites) > :is(a, [aria-current="page"]) {
+	gap: 3px;
+}
+
+.site-navigation-favorites__mark {
+	display: inline-grid;
+	grid-template-columns: 24px auto;
+	align-items: start;
+	min-height: 28px;
+	flex: none;
+}
+
+.site-navigation-favorites__icon {
+	grid-column: 1;
+	grid-row: 1;
+	place-self: center;
+	display: block;
+}
+
 .mainmenu__favorites-count {
+	grid-column: 2;
+	grid-row: 1;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	box-sizing: border-box;
-	min-width: 26px;
-	height: 26px;
-	margin-left: 6px;
-	padding: 0 7px;
+	min-width: 17px;
+	height: 17px;
+	/* Счётчик перекрывает угол звезды, а его ширина учитывается при сворачивании меню. */
+	margin-inline-start: -9px;
+	padding: 0 3px;
+	transform: translateY(-4px);
 	border-radius: 999px;
-	color: #5d7757;
-	background: #edf1e7;
-	font-size: 12px;
+	box-shadow: 0 0 0 1.5px #fff;
+	color: var(--navigation-link-color);
+	background: #ffd400;
+	font-size: 11px;
 	font-weight: 700;
+	font-variant-numeric: tabular-nums;
 	line-height: 1;
 }
 
@@ -312,18 +338,6 @@ ul.mainmenu li > [aria-current="page"],
 .site-navigation-favorites a,
 .site-navigation-favorites > [aria-current="page"] {
 	min-height: 42px;
-	gap: 8px;
-}
-
-.site-navigation-favorites__icon {
-	flex: 0 0 19px;
-	width: 19px;
-	height: 19px;
-}
-
-.site-navigation-favorites .mainmenu__favorites-count {
-	margin-left: 0;
-	transform: translateY(1px);
 }
 
 .is-collapsed .mobile-menu-toggle {
@@ -2463,10 +2477,11 @@ ul.mainmenu li > [aria-current="page"],
 	box-sizing: border-box;
 	width: 30px;
 	height: 30px;
-	padding: 5px;
+	padding: 0;
 	border: 0;
 	border-radius: 0 3px 0 3px;
 	background: rgba(255, 255, 255, 0.88);
+	color: #1f231f;
 	cursor: pointer;
 	transition: background .16s;
 }
@@ -2482,18 +2497,10 @@ ul.mainmenu li > [aria-current="page"],
 
 .catalog-favorite-toggle__icon {
 	display: block;
-	width: 20px;
-	height: 20px;
-	image-rendering: auto;
 }
 
-.catalog-favorite-toggle__icon--active,
-.catalog-favorite-toggle.is-active .catalog-favorite-toggle__icon--inactive {
-	display: none;
-}
-
-.catalog-favorite-toggle.is-active .catalog-favorite-toggle__icon--active {
-	display: block;
+.catalog-favorite-toggle[aria-pressed="true"] .catalog-favorite-toggle__icon {
+	fill: #ffd400;
 }
 
 .list-pages {
@@ -4216,7 +4223,12 @@ background-color: coral;
 }
 
 @media (max-width: 600px) {
-	.site-navigation-favorites__label {
+	.site-navigation-favorites > :is(a, [aria-current="page"]) {
+		min-width: 44px;
+		justify-content: center;
+	}
+
+	.site-navigation-favorites .site-navigation-favorites__label {
 		position: absolute;
 		width: 1px;
 		height: 1px;
