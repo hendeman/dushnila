@@ -21,7 +21,10 @@ body {
 	line-height: 1.5;
 }
 
-a[href] {
+a[href],
+[aria-haspopup="dialog"],
+[data-mobile-filter-open],
+.mobile-filter-dialog {
 	-webkit-tap-highlight-color: transparent;
 }
 
