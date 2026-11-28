@@ -21,6 +21,10 @@ body {
 	line-height: 1.5;
 }
 
+a[href] {
+	-webkit-tap-highlight-color: transparent;
+}
+
 .site-topbar {
 	position: sticky;
 	top: 0;
