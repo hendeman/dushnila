@@ -883,6 +883,7 @@ class PopularTagsTests(TestCase):
             [100],
         )
         self.assertContains(response, 'color-option color-option--disabled')
+        self.assertContains(response, 'class="color-description"', count=3)
         self.assertContains(response, 'mobile-filter-dialog__item--color is-disabled')
         self.assertContains(response, 'class="mobile-catalog-filters__swatch"', count=3)
         self.assertContains(

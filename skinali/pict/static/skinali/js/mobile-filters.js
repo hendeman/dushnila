@@ -113,6 +113,10 @@
       window.scrollTo(savedScroll.left, top);
     };
 
+    if (document.currentScript?.hasAttribute('data-restore-scroll-early')) {
+      restore();
+    }
+
     window.requestAnimationFrame(() => {
       restore();
       window.requestAnimationFrame(restore);

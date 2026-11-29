@@ -18,6 +18,7 @@
     {% if site_quiz %}<link type="text/css" href="{% static 'quiz/css/quiz.css' %}?rev=2" rel="stylesheet" />{% endif %}
 <!--    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.css"/>-->
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% block extra_head %}{% endblock %}
 {% for integration in site_integration_list %}{{ integration.head_html|safe }}{% endfor %}
 </head>
 <body>

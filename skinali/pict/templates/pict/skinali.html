@@ -1,6 +1,12 @@
 {% extends 'pict/base.html' %}
 {% load static %}
 
+{% block extra_head %}
+  {% if not is_search %}
+    <link rel="preload" as="script" href="{% static 'skinali/js/mobile-filters.js' %}?rev=4">
+  {% endif %}
+{% endblock %}
+
 {% block content %}
 <section class="site-search" aria-label="Поиск изображений">
   <form class="site-search__form"
@@ -123,6 +129,6 @@
   {% include 'pict/includes/paginator.html' %}
 {% endif %}
 
-<script src="{% static 'skinali/js/mobile-filters.js' %}?rev=3" defer></script>
+<script src="{% static 'skinali/js/mobile-filters.js' %}?rev=4" {% if is_search %}defer{% else %}data-restore-scroll-early{% endif %}></script>
 
 {% endblock %}
