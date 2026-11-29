@@ -62,7 +62,7 @@
 {% else %}
 <h1>{{ catalog_heading }}</h1>
 
-{% if cat_name == title and not selected_colors %}
+{% if not selected_category %}
   <p class="catalog-intro">Выберите сюжет по теме и цвету. Нажмите на изображение, чтобы увидеть его номер, теги и раздел каталога.</p>
 {% endif %}
 {% if catalog_intro %}

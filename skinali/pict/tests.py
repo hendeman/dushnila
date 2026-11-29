@@ -901,6 +901,7 @@ class PopularTagsTests(TestCase):
         )
 
         self.assertEqual(response.context['paginator'].count, 0)
+        self.assertContains(response, 'Выберите сюжет по теме и цвету.', count=1)
         self.assertContains(response, 'class="search-empty catalog-filter-empty"')
         self.assertContains(response, 'Пока нет изображений')
         self.assertContains(
