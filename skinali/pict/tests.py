@@ -499,7 +499,7 @@ class PopularTagsTests(TestCase):
         )
         self.assertNotContains(response, '?v=')
         self.assertContains(response, 'data-catalog-favorite-toggle')
-        self.assertContains(response, '<svg class="catalog-favorite-toggle__icon" width="24" height="24"')
+        self.assertContains(response, '<svg class="catalog-favorite-toggle__icon" width="19" height="19"')
         self.assertNotContains(response, 'skinali/images/icon-favorite-inactive.png')
         self.assertNotContains(response, 'skinali/images/icon-favorite-active.png')
 
@@ -3245,6 +3245,7 @@ class PictDetailPageTests(TestCase):
         self.assertNotContains(response, self.hidden.get_absolute_url())
         self.assertNotContains(response, self.unrelated.get_absolute_url())
         self.assertContains(response, 'Похожие изображения')
+        self.assertContains(response, 'aria-label="Показать похожие"', count=4)
 
     def test_unpublished_and_unknown_picture_pages_return_404(self):
         self.assertEqual(
@@ -3256,22 +3257,31 @@ class PictDetailPageTests(TestCase):
             404,
         )
 
-    def test_catalog_cards_keep_modal_page_link_without_detail_button(self):
+    def test_catalog_cards_link_to_details_from_thumbnail_and_modal(self):
         response = self.client.get(reverse('skinali'))
 
         self.assertContains(
             response,
             f'href="{self.picture.get_absolute_url()}"',
-            count=1,
+            count=2,
         )
         self.assertContains(response, 'class="catalog-modal__detail"')
-        self.assertNotContains(response, 'class="catalog-detail-link"')
+        self.assertContains(
+            response,
+            f'class="catalog-thumbnail__similar"\n       href="{self.picture.get_absolute_url()}"',
+        )
+        self.assertContains(response, 'aria-label="Показать похожие"')
+        self.assertContains(response, 'catalog-thumbnail-tooltips.js')
 
     def test_catalog_thumbnail_uses_edge_overlays(self):
         styles = Path(
             settings.BASE_DIR,
             'pict/static/skinali/css/styles.css',
         ).read_text(encoding='utf-8')
+        shared_strip_styles = styles.split(
+            '.catalog-thumbnail__image-number,\n.catalog-thumbnail__actions {',
+            maxsplit=1,
+        )[1].split('}', maxsplit=1)[0]
         number_styles = styles.split(
             '.catalog-thumbnail__image-number {',
             maxsplit=1,
@@ -3280,30 +3290,28 @@ class PictDetailPageTests(TestCase):
             '.catalog-thumbnail__image-number-text {',
             maxsplit=1,
         )[1].split('}', maxsplit=1)[0]
-        favorite_styles = styles.split(
-            '.catalog-favorite-toggle {',
-            maxsplit=1,
-        )[1].split('}', maxsplit=1)[0]
-        favorite_hover_styles = styles.split(
-            '.catalog-favorite-toggle:hover,',
+        actions_styles = styles.split(
+            '\n.catalog-thumbnail__actions {\n\tright: 0;',
             maxsplit=1,
         )[1].split('}', maxsplit=1)[0]
 
-        self.assertIn('top: 0;', number_styles)
-        self.assertIn('bottom: 0;', number_styles)
+        self.assertIn('top: 0;', shared_strip_styles)
+        self.assertIn('bottom: 0;', shared_strip_styles)
+        self.assertIn('width: 29px;', shared_strip_styles)
+        self.assertIn(
+            'linear-gradient(var(--catalog-thumbnail-strip-angle, 90deg), '
+            '#4b473ef0, #4b473e9e 58%, #4b473e05)',
+            styles,
+        )
         self.assertIn('left: 0;', number_styles)
-        self.assertIn('width: calc(1em + 18px);', number_styles)
         self.assertIn('border-radius: 3px 0 0 3px;', number_styles)
         self.assertIn('white-space: nowrap;', number_text_styles)
         self.assertIn('transform: rotate(-90deg);', number_text_styles)
-        self.assertIn('top: 0;', favorite_styles)
-        self.assertIn('right: 0;', favorite_styles)
-        self.assertIn('width: 30px;', favorite_styles)
-        self.assertIn('height: 30px;', favorite_styles)
-        self.assertIn('border-radius: 0 3px 0 3px;', favorite_styles)
-        self.assertIn('transition: background .16s;', favorite_styles)
-        self.assertIn('background: #f2f2f2;', favorite_hover_styles)
-        self.assertNotIn('.catalog-detail-link {', styles)
+        self.assertIn('grid-template-rows: repeat(2, minmax(0, 1fr));', actions_styles)
+        self.assertIn('border-radius: 0 3px 3px 0;', actions_styles)
+        self.assertIn('--catalog-thumbnail-strip-angle: 270deg;', actions_styles)
+        self.assertIn('.catalog-thumbnail__actions > button {\n\tcursor: default;', styles)
+        self.assertIn('.catalog-thumbnail__similar {\n\tcursor: pointer;', styles)
 
 
 class PictAdminPhotoRenameTests(TestCase):

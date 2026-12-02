@@ -25,7 +25,10 @@
            aria-describedby="catalog-search-hint{% if search_scope_category %} catalog-search-scope{% endif %}{% if search_form.q.errors %} catalog-search-error{% endif %}"
            {% if search_form.q.errors %}aria-invalid="true"{% endif %}
            placeholder="Поиск, например море">
-    <button type="submit">Найти</button>
+    <button type="button" class="site-search__clear" aria-label="Очистить поиск" hidden>
+      <span aria-hidden="true">&times;</span>
+    </button>
+    <button type="submit" class="site-search__submit">Найти</button>
   </form>
   <p class="site-search__hint" id="catalog-search-hint">Введите номер изображения или до пяти ключевых слов</p>
   {% if search_scope_category %}
@@ -130,5 +133,6 @@
 {% endif %}
 
 <script src="{% static 'skinali/js/mobile-filters.js' %}?rev=4" {% if is_search %}defer{% else %}data-restore-scroll-early{% endif %}></script>
+<script src="{% static 'skinali/js/search-form.js' %}" defer></script>
 
 {% endblock %}
