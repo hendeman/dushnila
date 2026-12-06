@@ -1,0 +1,16 @@
+{% if group.visible %}
+<div class="price-field">
+    <div class="price-field__label">
+        <span id="price-{{ name }}-label" class="price-field__name">{{ label }}</span>
+        {% include 'calculator/includes/field_help.html' with label=label text=group.hint only %}
+    </div>
+    <div class="price-material-options" id="price-{{ name }}" role="radiogroup" aria-labelledby="price-{{ name }}-label">
+        {% for option in group.options %}
+        <label class="price-material-option" for="price-{{ name }}-{{ option.id }}">
+            <input type="radio" id="price-{{ name }}-{{ option.id }}" name="{{ name }}" value="{{ option.id }}" required{% if forloop.first %} checked{% endif %}>
+            <span>{{ option.name }}</span>
+        </label>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
