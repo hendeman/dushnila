@@ -1,9 +1,9 @@
 .price-page { max-width: 1088px; margin: 0 auto 48px; }
 .price-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .price-page__intro { max-width: 740px; margin: 0 auto 36px; color: #6d736c; line-height: 1.6; text-align: center; }
-.price-calculator { display: grid; gap: 18px; }
+.price-calculator { --price-control-radius: 4px; --price-compact-control-height: 33.6px; display: grid; gap: 18px; }
 .price-calculator[hidden], .price-page [hidden] { display: none; }
-.price-calculator__fields { --price-interactive-accent: #6f8a68; --price-unchecked-border: #c9cbc4; --price-compact-control-height: 33.6px; display: grid; grid-template-columns: minmax(0, 1.15fr); grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; align-items: stretch; gap: 16px; min-width: 0; counter-reset: price-section; }
+.price-calculator__fields { --price-interactive-accent: #6f8a68; --price-unchecked-border: #c9cbc4; display: grid; grid-template-columns: minmax(0, 1.15fr); grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; align-items: stretch; gap: 16px; min-width: 0; counter-reset: price-section; -webkit-tap-highlight-color: transparent; }
 .price-card { box-sizing: border-box; min-width: 0; margin: 0; padding: 24px; border: 1px solid #dcd9cf; border-radius: 18px; background: #fbfaf6; }
 .price-section { counter-increment: price-section; }
 .price-section:only-child { grid-column: 1 / -1; }
@@ -17,9 +17,7 @@
 .price-field__label { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .price-field__label label { cursor: pointer; }
 .price-field__label label, .price-field__label > [data-panel-title], .price-field__name { min-width: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
-.price-calculator .site-form-control { min-width: 0; }
-.price-panel__dimensions .site-form-control,
-.price-field--lifting .site-form-control { height: var(--price-compact-control-height); }
+.price-calculator .site-form-control { min-width: 0; height: var(--price-compact-control-height); border-radius: var(--price-control-radius); }
 .price-calculator input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
 .price-calculator input::-webkit-inner-spin-button, .price-calculator input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
 .price-checkbox:focus-visible, .price-page button:focus-visible, .price-hint > summary:focus-visible { outline: 2px solid #6f8a68; outline-offset: 3px; }
@@ -54,7 +52,7 @@
 .price-service__row > .price-field__label > .price-hint { display: inline-block; margin-left: 4px; vertical-align: middle; }
 /* Подпись покрывает первую строку. Подсказка и чекбокс расположены поверх неё. */
 .price-service__row > .price-field__label > label::after { position: absolute; inset: 0; content: ''; cursor: pointer; }
-.price-checkbox { appearance: none; position: relative; box-sizing: border-box; width: 24px; height: 24px; margin: 0; border: 1px solid var(--price-unchecked-border); border-radius: 6px; background: #fff; cursor: pointer; transition: background .16s, border-color .16s; }
+.price-checkbox { appearance: none; position: relative; box-sizing: border-box; width: 24px; height: 24px; margin: 0; border: 1px solid var(--price-unchecked-border); border-radius: var(--price-control-radius); background: #fff; cursor: pointer; transition: background .16s, border-color .16s; }
 .price-checkbox::after { content: ''; position: absolute; left: 8px; top: 4px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: 0; }
 .price-checkbox:checked { background: var(--price-interactive-accent); border-color: var(--price-interactive-accent); }
 .price-checkbox:checked::after { opacity: 1; }
@@ -89,12 +87,12 @@
 .price-quantity input { flex: 1 1 0; min-width: 0; }
 .price-quantity > span { flex: 0 0 auto; white-space: nowrap; }
 .price-field--lifting { margin-top: 18px; padding-top: 18px; border-top: 1px solid #dcd9cf; }
-.price-select { position: relative; min-width: 0; color: #1f231f; }
+.price-select { position: relative; min-width: 0; }
 .price-select > select { appearance: none; padding-inline-end: 34px; }
 .price-select > select:enabled { cursor: pointer; }
 .price-select > select:focus:where(:not(:focus-visible)) { border-color: var(--price-unchecked-border); box-shadow: none; }
 .price-select > select:open { border-color: var(--price-unchecked-border); outline: none; box-shadow: inset 0 -2px 0 var(--price-interactive-accent); }
-.price-select::after { position: absolute; top: 50%; inset-inline-end: 12px; box-sizing: border-box; width: 9px; height: 9px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-75%) rotate(45deg); content: ''; pointer-events: none; }
+.price-select::after { position: absolute; top: 50%; inset-inline-end: 12px; box-sizing: border-box; width: 9px; height: 9px; border: solid var(--price-interactive-accent); border-width: 0 2px 2px 0; transform: translateY(-75%) rotate(45deg); content: ''; pointer-events: none; }
 .price-select:has(> select:open)::after { transform: translateY(-25%) rotate(225deg); }
 
 @supports (appearance: base-select) and selector(::picker(select)) {
@@ -111,14 +109,14 @@
         box-sizing: border-box;
         block-size: max-content;
         max-block-size: none;
-        overflow: visible;
+        overflow: clip;
         margin-block-start: 4px;
-        padding: 4px;
+        padding: 0;
         border: 1px solid #c9cbc4;
-        border-radius: 10px;
+        border-radius: var(--price-control-radius);
         background: #fff;
     }
-    .price-select option { box-sizing: border-box; min-height: 28px; padding: 2px 10px; border-radius: 6px; color: #1f231f; }
+    .price-select option { box-sizing: border-box; min-height: 28px; padding: 2px 10px; border-radius: 0; color: #1f231f; }
     .price-select option:checked { color: #4b514e; }
     .price-select option:is(:checked, :hover, :focus) { background: #eee; }
 }

@@ -10,7 +10,7 @@
 	{% if meta_robots %}<meta name="robots" content="{{ meta_robots }}">{% endif %}
 	{% block structured_data %}{% endblock %}
 	<meta name="csrf-token" content="{{ csrf_token }}">
-    <link type="text/css" href="{% static 'skinali/css/styles.css' %}?rev=41" rel="stylesheet" />
+    <link type="text/css" href="{% static 'skinali/css/styles.css' %}?rev=43" rel="stylesheet" />
 	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 	<link rel="shortcut icon" href="{% static 'skinali/images/logo.ico' %}" type="image/x-icon"/>
     <link type="text/css" href="{% static 'skinali/css/fancybox.css' %}" rel="stylesheet" />
@@ -478,12 +478,6 @@
         content.style.setProperty(
           '--catalog-modal-nav-height',
           `${renderedHeight.toFixed(2)}px`
-        );
-        content.style.setProperty(
-          '--catalog-modal-nav-radius',
-          inlineInset > 0.5 || blockInset > 0.5
-            ? '0px'
-            : 'var(--catalog-modal-image-radius)'
         );
       }
 

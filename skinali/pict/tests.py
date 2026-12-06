@@ -460,10 +460,26 @@ class PopularTagsTests(TestCase):
         )
         self.assertIn('top: 6px !important;', styles)
         self.assertIn('right: 12px !important;', styles)
-        self.assertIn('width: 50px;', styles)
-        self.assertIn('height: var(--catalog-modal-nav-height);', styles)
-        self.assertIn('background: rgba(255, 255, 255, .72);', styles)
-        self.assertIn('background: rgba(220, 217, 207, .82);', styles)
+        self.assertRegex(
+            styles,
+            r'\.catalog-modal__nav \{[^}]*width: 50px;'
+            r'[^}]*height: var\(--catalog-modal-nav-height\);[^}]*background: transparent;',
+        )
+        self.assertIn(
+            '\twidth: 38px;\n\theight: 38px;\n\tborder-radius: 50%;\n'
+            '\tbackground: rgba(251, 250, 246, .94);',
+            styles,
+        )
+        self.assertIn(
+            '.catalog-modal__nav:hover:not(:focus-visible, :active)::before {\n'
+            '\t\tbackground: #eaf0e4;',
+            styles,
+        )
+        self.assertIn(
+            '.catalog-modal__nav:is(:focus-visible, :active)::before {\n'
+            '\tbox-shadow: 0 0 0 2px #fbfaf6, 0 0 0 4px #6f8a68;',
+            styles,
+        )
         self.assertIn(
             '.catalog-gallery-modal .fancybox__content {\n'
             '\tposition: relative;\n'
@@ -5305,9 +5321,8 @@ class FinishedWorkTests(TestCase):
         self.assertContains(response, 'wheel: false')
         self.assertContains(response, 'positionFinishedWorkNavigation(slide.contentEl)')
         self.assertContains(response, "'--catalog-modal-nav-inline-inset'")
+        self.assertContains(response, "'--catalog-modal-nav-block-inset'")
         self.assertContains(response, "'--catalog-modal-nav-height'")
-        self.assertContains(response, "'--catalog-modal-nav-radius'")
-        self.assertContains(response, "? '0px'")
         self.assertIn(
             '@media (min-width: 701px) {\n'
             '\t.fancybox__container.catalog-gallery-modal '

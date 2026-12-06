@@ -3100,7 +3100,6 @@ background-color: coral;
 	--catalog-modal-nav-block-inset: 0px;
 	--catalog-modal-nav-height: var(--catalog-modal-image-height);
 	--catalog-modal-nav-inline-inset: 0px;
-	--catalog-modal-nav-radius: var(--catalog-modal-image-radius);
 	--f-transition-duration: .18s;
 	--fancybox-bg: rgba(31, 35, 31, .82);
 	--fancybox-color: #1f231f;
@@ -3215,43 +3214,77 @@ background-color: coral;
 	padding: 0;
 	border: 0;
 	color: #1f231f;
-	background: rgba(255, 255, 255, .72);
+	background: transparent;
 	cursor: pointer;
 	pointer-events: auto;
-	transition: background .16s;
+	-webkit-tap-highlight-color: transparent;
 }
 
 .catalog-modal__nav[hidden] {
 	display: none;
 }
 
-.catalog-modal__nav:hover,
-.catalog-modal__nav:focus-visible {
-	background: rgba(220, 217, 207, .82);
+.catalog-modal__nav::before {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 38px;
+	height: 38px;
+	border-radius: 50%;
+	background: rgba(251, 250, 246, .94);
+	box-shadow: 0 2px 6px rgba(0, 0, 0, .22);
+	transform: translate(-50%, -50%);
+	pointer-events: none;
+	content: "";
 }
 
-.catalog-modal__nav:active {
-	background: rgba(220, 217, 207, .9);
+@media (hover: hover) {
+	.catalog-modal__nav:hover:not(:focus-visible, :active) {
+		color: #4e6946;
+	}
+
+	.catalog-modal__nav:hover:not(:focus-visible, :active)::before {
+		background: #eaf0e4;
+	}
+}
+
+.catalog-modal__nav:focus-visible {
+	outline: none;
+}
+
+.catalog-modal__nav:is(:focus-visible, :active)::before {
+	box-shadow: 0 0 0 2px #fbfaf6, 0 0 0 4px #6f8a68;
+}
+
+@media (forced-colors: active) {
+	.catalog-modal__nav::before {
+		border: 1px solid ButtonText;
+	}
+
+	.catalog-modal__nav:is(:focus-visible, :active)::before {
+		outline: 2px solid Highlight;
+		outline-offset: 2px;
+	}
 }
 
 .catalog-modal__nav svg {
-	width: 23px;
-	height: 23px;
+	position: relative;
+	width: 20px;
+	height: 20px;
 	fill: none;
 	stroke: currentColor;
-	stroke-width: 1.8;
+	stroke-width: 2;
 	stroke-linecap: round;
 	stroke-linejoin: round;
+	pointer-events: none;
 }
 
 .catalog-modal__nav--prev {
 	left: var(--catalog-modal-nav-inline-inset);
-	border-radius: var(--catalog-modal-nav-radius) 0 0 0;
 }
 
 .catalog-modal__nav--next {
 	right: var(--catalog-modal-nav-inline-inset);
-	border-radius: 0 var(--catalog-modal-nav-radius) 0 0;
 }
 
 .catalog-gallery-modal .fancybox__content > .f-button.is-close-btn,
@@ -5277,19 +5310,6 @@ background-color: coral;
 		height: auto;
 		min-height: 0;
 		padding: 20px;
-	}
-
-	.catalog-modal__nav,
-	.catalog-modal__nav:is(:hover, :focus-visible, :active) {
-		color: #fff;
-		background: transparent;
-	}
-
-	.catalog-modal__nav svg {
-		width: 16px;
-		height: 16px;
-		filter: drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000)
-			drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000);
 	}
 
 	.catalog-gallery-modal .fancybox__content > .f-button.is-close-btn,
