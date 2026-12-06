@@ -2,7 +2,7 @@ import json
 import re
 import time
 import xml.etree.ElementTree as ElementTree
-from datetime import timedelta
+from datetime import datetime, timedelta
 from io import BytesIO, StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -616,20 +616,18 @@ class PopularTagsTests(TestCase):
         self.assertIn('margin: 0;', home_offer_text_styles)
         self.assertNotIn('margin: auto 0 0;', home_offer_text_styles)
         self.assertContains(response, 'class="home-recent-works"')
-        self.assertContains(
-            response,
-            'Ниже представлены свежие работы, выполненные нашей командой за последнюю неделю.',
-        )
+        self.assertContains(response, 'Примеры готовых работ нашей команды.')
         self.assertContains(response, 'class="home-recent-work-card ', count=4)
         self.assertContains(response, 'data-fancybox="finished-works"')
         self.assertContains(response, 'class="home-recent-work-card__link"', count=3)
-        self.assertContains(response, finished_works[-1].name)
-        self.assertNotContains(response, finished_works[-1].description)
-        self.assertEqual(
-            list(response.context['recent_finished_works']),
-            list(reversed(finished_works[1:])),
-        )
-        self.assertNotContains(response, finished_works[0].photo.url)
+        weekly_works = response.context['weekly_finished_works']
+        self.assertEqual(len(set(weekly_works)), 3)
+        for work in finished_works:
+            if work in weekly_works:
+                self.assertContains(response, work.name)
+            else:
+                self.assertNotContains(response, work.photo.url)
+            self.assertNotContains(response, work.description)
         self.assertContains(response, 'Смотреть все фото')
         self.assertContains(
             response,
@@ -651,6 +649,27 @@ class PopularTagsTests(TestCase):
             f'{reverse("skinali")}?q={picture.name}',
             fetch_redirect_response=False,
         )
+
+    @override_settings(TIME_ZONE='Europe/Moscow')
+    def test_homepage_rotates_finished_works_at_monday_midnight(self):
+        for pk in range(101, 109):
+            FinishedWork.objects.create(
+                pk=pk,
+                name=f'Готовая работа {pk}',
+                photo=create_test_image_file(f'weekly-work-{pk}.jpg'),
+            )
+
+        home_url = reverse('home')
+        monday_midnight = datetime.fromisoformat('2026-12-06T21:00:00+00:00')
+        with patch.object(timezone, 'now', return_value=monday_midnight - timedelta(days=3)):
+            thursday = self.client.get(home_url).context['weekly_finished_works']
+        with patch.object(timezone, 'now', return_value=monday_midnight - timedelta(seconds=1)):
+            sunday = Client().get(home_url).context['weekly_finished_works']
+        with patch.object(timezone, 'now', return_value=monday_midnight):
+            monday = Client().get(home_url).context['weekly_finished_works']
+
+        self.assertEqual(thursday, sunday)
+        self.assertNotEqual(set(sunday), set(monday))
 
     @override_settings(PUBLIC_SITE_ORIGIN='https://odium.by')
     def test_homepage_exposes_website_and_organization_structured_data(self):
@@ -5603,7 +5622,7 @@ class FinishedWorkTests(TestCase):
         home_response = self.client.get(reverse('home'))
 
         self.assertNotIn(hidden_work, gallery_response.context['finished_works'])
-        self.assertNotIn(hidden_work, home_response.context['recent_finished_works'])
+        self.assertEqual(home_response.context['weekly_finished_works'], [self.work])
         self.assertNotContains(gallery_response, hidden_work.photo.url)
         self.assertNotContains(home_response, hidden_work.photo.url)
 

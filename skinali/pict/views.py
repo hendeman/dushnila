@@ -1,4 +1,7 @@
 import logging
+from datetime import timedelta
+from hashlib import sha256
+from heapq import nsmallest
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -9,6 +12,7 @@ from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonRespo
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 from django.views.generic import DetailView, ListView, TemplateView
@@ -139,12 +143,27 @@ def resolve_site_page_metadata(
 
 
 def get_finished_work_gallery_queryset():
-    # Все галереи используют одну сортировку и один JOIN для номера изображения.
     return (
         FinishedWork.objects.published()
         .select_related('catalog_image')
         .order_by('-created_at', '-id')
     )
+
+
+def get_weekly_finished_works():
+    today = timezone.localdate(timezone=timezone.get_default_timezone())
+    week_start = today - timedelta(days=today.weekday())
+    queryset = get_finished_work_gallery_queryset().order_by()
+    work_ids = queryset.values_list('pk', flat=True).iterator()
+
+    # Дата понедельника задаёт порядок на неделю. Публикация работы не меняет порядок остальных.
+    selected_ids = nsmallest(
+        3,
+        work_ids,
+        key=lambda work_id: sha256(f'{week_start}:{work_id}'.encode('ascii')).digest(),
+    )
+    works_by_id = queryset.in_bulk(selected_ids)
+    return [works_by_id[work_id] for work_id in selected_ids if work_id in works_by_id]
 
 
 def with_published_finished_works(queryset):
@@ -215,7 +234,7 @@ class PictHome(FavoritesContextMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['title'] = 'Главная страница'
-        context['recent_finished_works'] = get_finished_work_gallery_queryset()[:3]
+        context['weekly_finished_works'] = get_weekly_finished_works()
         page_title, meta_description = resolve_site_page_metadata(
             SitePage.Code.HOME,
             self.request,

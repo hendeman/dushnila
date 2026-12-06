@@ -267,12 +267,12 @@
         <h2 id="home-recent-works-title">Наши работы</h2>
       </div>
       <p class="home-benefits__intro">
-        Ниже представлены свежие работы, выполненные нашей командой за последнюю неделю.
+        Примеры готовых работ нашей команды.
       </p>
     </header>
 
     <div class="home-recent-works__cards">
-      {% for work in recent_finished_works %}
+      {% for work in weekly_finished_works %}
         <article class="home-recent-work-card home-recent-work-card--photo">
           {% include 'pict/includes/finished_work_link.html' with work=work link_class='home-recent-work-card__link' image_class='home-recent-work-card__image' %}
         </article>
