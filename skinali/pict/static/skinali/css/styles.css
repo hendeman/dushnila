@@ -2633,6 +2633,7 @@ ul.mainmenu li > [aria-current="page"],
 }
 
 .catalog-categories {
+	--category-button-height: 40px;
 	box-sizing: border-box;
 	width: 100%;
 	margin: 0;
@@ -2669,8 +2670,11 @@ ul.mainmenu li > [aria-current="page"],
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: center;
-	gap: 10px;
 	margin: 0;
+}
+
+.catalog-categories ul {
+	gap: 10px 6px;
 }
 
 .category-navigation__rows {
@@ -2687,7 +2691,6 @@ ul.mainmenu li > [aria-current="page"],
 	align-items: center;
 	justify-content: center;
 	box-sizing: border-box;
-	height: 44px;
 	margin: 0;
 	padding: 0;
 	border: 1px solid #dcd9cf;
@@ -2696,7 +2699,6 @@ ul.mainmenu li > [aria-current="page"],
 	background: #fbfaf6;
 	font-size: 14px;
 	line-height: 1;
-	transition: background .16s, border-color .16s;
 }
 
 .catalog-categories .page-num > a,
@@ -2709,32 +2711,27 @@ ul.mainmenu li > [aria-current="page"],
 	color: inherit;
 }
 
-.catalog-categories ul .page-num:not(.page-num-selected) {
-	background-color: transparent;
-	background-image: linear-gradient(#f5f2e9, #e1ded4);
-	background-repeat: no-repeat;
-	background-position: left;
-	background-size: 0 100%;
-	transition: background-size .35s, border-color .16s;
+.catalog-categories ul .page-num {
+	height: var(--category-button-height);
+	font-size: 16px;
 }
 
 .catalog-categories ul .page-num:not(.page-num-selected):hover,
 .catalog-categories ul .page-num:not(.page-num-selected):focus-within {
-	border-color: #979e91;
+	border-color: #6f8a68;
+	color: #4e6946;
 }
 
-.catalog-categories ul .page-num:not(.page-num-selected):hover,
-.catalog-categories ul .page-num:not(.page-num-selected):focus-within {
-	background-size: 100% 100%;
+.catalog-categories .page-num > a:focus-visible {
+	outline: 2px solid #4e6946;
+	outline-offset: -2px;
 }
 
-.catalog-categories ul .page-num-selected,
-.catalog-pagination ul .page-num-selected {
+.catalog-categories ul .page-num-selected {
 	padding: 0 20px;
-	border-color: #1f2722;
-	color: #fff;
-	background: #1f2722;
-	font-size: 14px;
+	border-color: transparent;
+	color: #4e6946;
+	background: #eaf0e4;
 }
 
 .catalog-pagination {
@@ -2743,6 +2740,18 @@ ul.mainmenu li > [aria-current="page"],
 
 .catalog-pagination ul {
 	gap: 4px;
+}
+
+.catalog-pagination ul .page-num {
+	height: 44px;
+	transition: background .16s, border-color .16s;
+}
+
+.catalog-pagination ul .page-num-selected {
+	padding: 0 20px;
+	border-color: #1f2722;
+	color: #fff;
+	background: #1f2722;
 }
 
 .catalog-pagination ul .page-num:not(.page-num-selected) {
@@ -3048,7 +3057,7 @@ background-color: coral;
 .category-navigation__label {
 	display: inline-flex;
 	align-items: center;
-	min-height: 44px;
+	min-height: var(--category-button-height);
 	margin-top: 0;
 	line-height: 1;
 }

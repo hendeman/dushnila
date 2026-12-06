@@ -3,7 +3,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'sitecontent/css/price-tables.css' %}">
-<link rel="stylesheet" href="{% static 'calculator/css/price.css' %}?rev=8">
+<link rel="stylesheet" href="{% static 'calculator/css/price.css' %}?rev=31">
 {% endblock %}
 
 {% block content %}
@@ -37,28 +37,8 @@
                     <h2 id="price-materials-title">Материалы</h2>
                 </div>
                 <div class="price-materials">
-            {% for key, group in calculator_config.items %}
-            {% if key == 'glass_type' or key == 'decoration_type' %}
-            {% if group.visible %}
-            <div class="price-field">
-                <div class="price-field__label">
-                    <label for="price-{{ key }}">{% if key == 'glass_type' %}Тип стекла{% else %}Декорирование{% endif %}</label>
-                    {% if key == 'glass_type' %}
-                    {% include 'calculator/includes/field_help.html' with label='Тип стекла' text=group.hint only %}
-                    {% else %}
-                    {% include 'calculator/includes/field_help.html' with label='Декорирование' text=group.hint only %}
-                    {% endif %}
-                </div>
-                <select class="site-form-control" id="price-{{ key }}" name="{{ key }}" required>
-                    <option value="">Выберите вариант</option>
-                    {% for option in group.options %}
-                    <option value="{{ option.id }}"{% if option.id == group.default %} selected{% endif %}>{{ option.name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            {% endif %}
-            {% endif %}
-            {% endfor %}
+                    {% include 'calculator/includes/material_options.html' with name='glass_type' label='Тип стекла' group=calculator_config.glass_type only %}
+                    {% include 'calculator/includes/material_options.html' with name='decoration_type' label='Декорирование' group=calculator_config.decoration_type only %}
                 </div>
             </section>
             {% endif %}
@@ -73,17 +53,22 @@
                 <div class="price-services">
                 {% for service in calculator_config.services %}
                 <div class="price-field price-service{% if not service.selectable %} price-service--included{% endif %}" data-service-id="{{ service.id }}">
-                    <div class="price-field__label">
+                    <div class="price-service__row">
+                        <div class="price-field__label">
+                            {% if service.selectable %}
+                            <label for="price-service-{{ service.id }}">{{ service.name }}</label>
+                            {% else %}
+                            <span class="price-field__name">{{ service.name }}</span>
+                            {% endif %}
+                            {% include 'calculator/includes/field_help.html' with label=service.name text=service.hint only %}
+                        </div>
                         {% if service.selectable %}
-                        <label for="price-service-{{ service.id }}">{{ service.name }}</label>
+                        <input class="price-checkbox" id="price-service-{{ service.id }}" type="checkbox" name="use_service_{{ service.id }}">
                         {% else %}
-                        <span class="price-field__name">{{ service.name }}</span>
+                        <span class="price-included" id="price-included-{{ service.id }}"><span class="price-included__mark" aria-hidden="true">✓</span><span>Включено в стоимость</span></span>
                         {% endif %}
-                        {% include 'calculator/includes/field_help.html' with label=service.name text=service.hint only %}
                     </div>
-                    {% if service.selectable %}
-                    <input class="price-checkbox" id="price-service-{{ service.id }}" type="checkbox" name="use_service_{{ service.id }}">
-                    {% if service.requires_manual_quantity %}
+                    {% if service.selectable and service.requires_manual_quantity %}
                     <div class="price-service__details" hidden>
                         <div class="price-field price-field--subrow">
                             <label for="price-quantity-{{ service.id }}">{{ service.quantity_label }}</label>
@@ -93,9 +78,6 @@
                             </div>
                         </div>
                     </div>
-                    {% endif %}
-                    {% else %}
-                    <span class="price-included" id="price-included-{{ service.id }}"><span class="price-included__mark" aria-hidden="true">✓</span><span>Включено в стоимость</span></span>
                     {% endif %}
                 </div>
                 {% endfor %}
@@ -108,13 +90,24 @@
                     <label for="price-lifting">Подъём</label>
                     {% include 'calculator/includes/field_help.html' with label='Подъём' text=calculator_config.stairs.hint only %}
                 </div>
-                <select class="site-form-control" id="price-lifting" name="lifting_type">
-                    <option value="standard">Стандартный</option>
-                    <option value="stairs">По лестнице</option>
-                </select>
+                <div class="price-select">
+                    <select class="site-form-control" id="price-lifting" name="lifting_type">
+                        <option value="standard">Стандартный</option>
+                        <option value="stairs">По лестнице</option>
+                    </select>
+                </div>
                 <div class="price-stairs" id="price-stairs" hidden>
                     <div class="price-field price-field--subrow"><label for="price-floor">Этаж</label><div class="price-quantity"><input class="site-form-control" id="price-floor" name="stair_floor" type="number" inputmode="numeric" min="{{ calculator_config.min_stair_floor }}" max="{{ calculator_config.max_stair_floor }}" step="1" value="{{ calculator_config.initial_stair_floor }}" required disabled></div></div>
-                    <div class="price-field price-field--subrow"><label for="price-stair-count">Панелей для подъёма</label><select class="site-form-control" id="price-stair-count" name="stair_panel_count" disabled>{% for rule in calculator_config.stairs.rules %}<option value="{{ rule.count }}">{{ rule.count }}</option>{% endfor %}</select></div>
+                    <div class="price-field price-field--subrow">
+                        <label for="price-stair-count">Панелей для подъёма</label>
+                        <div class="price-select">
+                            <select class="site-form-control" id="price-stair-count" name="stair_panel_count" disabled>
+                                {% for rule in calculator_config.stairs.rules %}
+                                    <option value="{{ rule.count }}">{{ rule.count }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
                 </div>
             </div>
             {% endif %}
@@ -173,7 +166,7 @@
         </div>
     </template>
     <script src="{% static 'calculator/js/price-engine.js' %}?rev=5" defer></script>
-    <script src="{% static 'calculator/js/price.js' %}?rev=4" defer></script>
+    <script src="{% static 'calculator/js/price.js' %}?rev=7" defer></script>
     {% else %}
     <div class="price-card"><p>Сейчас стоимость можно уточнить у нас. Поможем подобрать стекло, оформление и необходимые услуги.</p><a class="price-button price-button--primary" href="{% url 'about' %}">Узнать стоимость</a></div>
     {% endif %}

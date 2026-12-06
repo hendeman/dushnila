@@ -17,13 +17,28 @@ function element(values = {}) {
     };
 }
 
+function materialOptions(values) {
+    let selected = values[0];
+    const options = values.map(value => ({
+        value,
+        get checked() { return selected === value; },
+        set checked(checked) { if (checked) selected = value; },
+    }));
+    return {
+        querySelector: () => options.find(option => option.checked),
+        querySelectorAll: () => options,
+    };
+}
+
 async function main() {
     const configuration = {
         max_panels: 10, max_panel_dimension_mm: 6000, area_decimal_places: 2,
         minimum_order_area_sqm: '0',
         quantity_step: '0.01', quantity_decimal_places: 2,
         material_discount: {mode: 'none', minimum_area: null, rules: []}, marketing_discount_percent: '0',
-        glass_type: {visible: true, options: [{id: 1, name: 'Стекло', price: '100'}]},
+        glass_type: {visible: true, options: [
+            {id: 1, name: 'Стекло', price: '100'}, {id: 2, name: 'Осветлённое стекло', price: '210'},
+        ]},
         decoration_type: {visible: true, options: [{id: 1, name: 'Декор', price: '20'}]},
         services: [], stairs: null,
     };
@@ -96,7 +111,7 @@ async function main() {
         'price-panels': panels, 'price-panel-template': {content: {firstElementChild: {cloneNode: panel}}},
         'price-add-panel': element(), 'price-order': order, 'calculator-order-dialog': dialog,
         'price-amount': amount, 'price-panel-limit': element(),
-        'price-glass_type': element({value: '1'}), 'price-decoration_type': element({value: '1'}),
+        'price-glass_type': materialOptions(['1', '2']), 'price-decoration_type': materialOptions(['1']),
     };
     for (const key of ['total', 'old-total', 'comparison', 'area', 'status']) nodes[`price-${key}`] = element();
     const toasts = [];
@@ -136,7 +151,8 @@ async function main() {
     });
     const directory = path.join(__dirname, '..', 'static', 'calculator', 'js');
     vm.runInContext(fs.readFileSync(path.join(directory, 'price-engine.js'), 'utf8'), context);
-    vm.runInContext(fs.readFileSync(path.join(directory, 'price.js'), 'utf8'), context);
+    const priceScript = fs.readFileSync(path.join(directory, 'price.js'), 'utf8');
+    vm.runInContext(priceScript, context);
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'pict', 'static', 'skinali', 'js', 'contact-forms.js'), 'utf8'), context);
     assert.equal(order.disabled, true);
     await order.listeners.click();
@@ -292,6 +308,19 @@ async function main() {
     assert.equal(name.value, '');
     assert.equal(timers.size, 0);
     assert.equal(toasts.length, 0);
+
+    panels.children = [];
+    nodes['price-initial-input'] = {textContent: JSON.stringify({
+        panels: [{width: '1000', height: '1000'}], glass_type: 2, decoration_type: 1, services: [],
+    })};
+    vm.runInContext(priceScript, context);
+    assert.equal(nodes['price-glass_type'].querySelector('input:checked').value, '2');
+    assert.equal(nodes['price-total'].textContent, '230');
+    const firstGlass = nodes['price-glass_type'].querySelectorAll('input')[0];
+    firstGlass.checked = true;
+    form.listeners.change({target: firstGlass});
+    assert.equal(nodes['price-total'].textContent, '120');
+
     console.log('Order opens immediately; status, ten-second deadline, retry, slow JSON, late response, contacts, close and guarded submit: OK');
 }
 

@@ -1409,7 +1409,7 @@ class TagPageAndSitemapTests(TestCase):
             '.category-navigation__label {\n'
             '\tdisplay: inline-flex;\n'
             '\talign-items: center;\n'
-            '\tmin-height: 44px;\n'
+            '\tmin-height: var(--category-button-height);\n'
             '\tmargin-top: 0;\n'
             '\tline-height: 1;',
             styles,

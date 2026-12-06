@@ -42,6 +42,34 @@
         }
     }
 
+    function positionHint(hint) {
+        const text = hint.querySelector('.price-hint__text');
+        const card = hint.closest('.price-card').getBoundingClientRect();
+        const anchorLeft = hint.getBoundingClientRect().left;
+        const inset = 8;
+        const leftLimit = Math.max(inset, card.left + inset);
+        const rightLimit = Math.min(document.documentElement.clientWidth, card.right) - inset;
+        text.style.maxWidth = `${Math.max(0, rightLimit - leftLimit)}px`;
+        const width = text.getBoundingClientRect().width;
+        const left = Math.max(leftLimit, Math.min(anchorLeft, rightLimit - width));
+        text.style.left = `${left - anchorLeft}px`;
+    }
+
+    function revealSelectPicker(event) {
+        const select = event.currentTarget;
+        if (window.getComputedStyle(select).appearance !== 'base-select') return;
+        requestAnimationFrame(() => {
+            if (!select.matches(':open')) return;
+            const lastOption = select.options[select.options.length - 1];
+            if (!lastOption) return;
+            const viewport = window.visualViewport;
+            const viewportBottom = viewport ? viewport.offsetTop + viewport.height : document.documentElement.clientHeight;
+            const bottom = lastOption.getBoundingClientRect().bottom + 8;
+            const overflow = Math.ceil(bottom - viewportBottom);
+            if (overflow > 0) window.scrollBy({top: overflow, behavior: 'instant'});
+        });
+    }
+
     function updateConditionalFields() {
         form.querySelectorAll('[data-service-id]').forEach((row) => {
             const checkbox = row.querySelector('input[type="checkbox"]');
@@ -91,8 +119,8 @@
             if (invalid.length) throw new Error('Заполните выделенные поля. Размеры указываются целыми миллиметрами.');
             const data = {
                 panels: filled.map((row) => ({width: row.querySelector('[data-width]').value, height: row.querySelector('[data-height]').value})),
-                glass_type: output('glass_type')?.value,
-                decoration_type: output('decoration_type')?.value,
+                glass_type: output('glass_type')?.querySelector('input:checked')?.value,
+                decoration_type: output('decoration_type')?.querySelector('input:checked')?.value,
                 services: config.services.filter((service) => form.elements[`use_service_${service.id}`]?.checked)
                     .map((service) => ({id: service.id, quantity: form.elements[`service_quantity_${service.id}`]?.value || '1'})),
                 stairs: output('lifting')?.value === 'stairs' ? {floor: output('floor').value, count: output('stair-count').value} : null,
@@ -265,7 +293,10 @@
             row.querySelector('[data-height]').value = panel.height;
         });
         for (const name of ['glass_type', 'decoration_type']) {
-            if (output(name)) output(name).value = input[name];
+            const control = output(name);
+            if (!control) continue;
+            const selected = Array.from(control.querySelectorAll('input')).find((option) => option.value === String(input[name]));
+            if (selected) selected.checked = true;
         }
         input.services.forEach((service) => {
             form.elements[`use_service_${service.id}`].checked = true;
@@ -304,7 +335,18 @@
         }
         update();
     });
-    window.addEventListener('resize', fitAmount);
+    form.querySelectorAll('.price-hint').forEach((hint) => {
+        hint.addEventListener('toggle', () => { if (hint.open) positionHint(hint); });
+    });
+    form.querySelectorAll('.price-select > select').forEach((select) => {
+        select.addEventListener('click', revealSelectPicker);
+        select.addEventListener('keyup', revealSelectPicker);
+    });
+    window.addEventListener('resize', () => {
+        fitAmount();
+        const hint = form.querySelector('.price-hint[open]');
+        if (hint) positionHint(hint);
+    });
     const initialInput = document.getElementById('price-initial-input');
     if (initialInput) restoreCalculation(JSON.parse(initialInput.textContent));
     else {

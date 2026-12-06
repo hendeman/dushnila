@@ -12,7 +12,7 @@ from django.urls import reverse
 from sitecontent.models import MenuItem, SitePage
 
 from .calculation import MAX_PANELS, Panel, ServiceSelection, calculate_price
-from .models import CalculatorSettings, MaterialDiscountRule
+from .models import CalculatorSettings, DecorationType, GlassType, MaterialDiscountRule
 from .public import public_configuration
 from .test_calculation import CalculationFixture
 
@@ -121,10 +121,35 @@ class PublicCalculatorTests(CalculationFixture, TestCase):
         self.assertEqual(config['services'][0]['name'], 'Новая услуга')
         self.settings.services.filter(code='sockets').update(price_per_unit='123.45')
         response = self.client.get(reverse('price'))
+        self.assertNotContains(response, 'id="price-glass_type"')
         service = next(item for item in response.context['calculator_config']['services'] if item['id'] == self.service_ids['sockets'])
         self.assertEqual(service['price'], '123.45')
         self.assertEqual(self.client.head(reverse('price')).status_code, 200)
         self.assertEqual(self.client.post(reverse('price'), {}).status_code, 405)
+
+    def test_material_radio_groups_start_with_first_visible_option(self):
+        GlassType.objects.filter(pk=self.glass.pk).update(position=10)
+        DecorationType.objects.filter(pk=self.decoration.pk).update(position=10)
+        first_glass = GlassType.objects.create(name='Осветлённое стекло', price_per_sqm='150')
+        first_decoration = DecorationType.objects.create(name='Без декорирования', price_per_sqm='0')
+
+        response = self.client.get(reverse('price'))
+
+        self.assertNotContains(response, 'Выберите вариант')
+        for field, first, configured in (
+            ('glass_type', first_glass, self.glass),
+            ('decoration_type', first_decoration, self.decoration),
+        ):
+            with self.subTest(field=field):
+                self.assertContains(response, f'id="price-{field}" role="radiogroup"')
+                for option, checked in ((first, ' checked'), (configured, '')):
+                    radio_id = f'price-{field}-{option.pk}'
+                    self.assertContains(response, f'<label class="price-material-option" for="{radio_id}">')
+                    self.assertContains(
+                        response,
+                        f'<input type="radio" id="{radio_id}" name="{field}" value="{option.pk}" required{checked}>',
+                        html=True,
+                    )
 
     @skipUnless(NODE, 'Для проверки браузерной арифметики нужен Node.js.')
     def test_browser_totals_match_decimal_server_for_promotions_services_stairs_and_boundaries(self):
