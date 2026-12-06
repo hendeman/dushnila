@@ -1,0 +1,175 @@
+<div id="skinali-gallery-nav-preview" class="viz-carousel viz-dotted-background"
+     aria-label="Дизайн стрелок галереи" data-previous-label="Предыдущий дизайн" data-next-label="Следующий дизайн">
+  <section class="preview" data-variant="Светлые круги" aria-label="Светлые круглые кнопки">
+    <figure class="gallery">
+      <div class="picture" data-frame="0" role="img" aria-label="Панорамное изображение с тёмными и светлыми участками"></div>
+      <button class="side side-left cursor-interaction" type="button" aria-label="Предыдущее изображение" data-step="-1">
+        <span class="arrow" aria-hidden="true"><i data-lucide="chevron-left"></i></span>
+      </button>
+      <button class="side side-right cursor-interaction" type="button" aria-label="Следующее изображение" data-step="1">
+        <span class="arrow" aria-hidden="true"><i data-lucide="chevron-right"></i></span>
+      </button>
+      <figcaption class="frame-number" aria-live="polite">1 / 3</figcaption>
+    </figure>
+    <div class="states" aria-label="Состояния светлой кнопки">
+      <div class="state"><span class="arrow"><i data-lucide="chevron-right" aria-hidden="true"></i></span><span>Обычное</span></div>
+      <div class="state"><span class="arrow sample-hover"><i data-lucide="chevron-right" aria-hidden="true"></i></span><span>Наведение</span></div>
+      <div class="state"><span class="arrow sample-focus"><i data-lucide="chevron-right" aria-hidden="true"></i></span><span>Фокус</span></div>
+      <div class="state"><span class="arrow sample-press"><i data-lucide="chevron-right" aria-hidden="true"></i></span><span>Нажатие</span></div>
+    </div>
+  </section>
+  <section class="preview preview-dark" data-variant="Графитовые кнопки" aria-label="Графитовые кнопки со скруглёнными углами" hidden>
+    <figure class="gallery">
+      <div class="picture" data-frame="0" role="img" aria-label="Панорамное изображение с тёмными и светлыми участками"></div>
+      <button class="side side-left cursor-interaction" type="button" aria-label="Предыдущее изображение" data-step="-1">
+        <span class="arrow" aria-hidden="true"><i data-lucide="chevron-left"></i></span>
+      </button>
+      <button class="side side-right cursor-interaction" type="button" aria-label="Следующее изображение" data-step="1">
+        <span class="arrow" aria-hidden="true"><i data-lucide="chevron-right"></i></span>
+      </button>
+      <figcaption class="frame-number" aria-live="polite">1 / 3</figcaption>
+    </figure>
+    <div class="states" aria-label="Состояния графитовой кнопки">
+      <div class="state"><span class="arrow"><i data-lucide="chevron-right" aria-hidden="true"></i></span><span>Обычное</span></div>
+      <div class="state"><span class="arrow sample-hover"><i data-lucide="chevron-right" aria-hidden="true"></i></span><span>Наведение</span></div>
+      <div class="state"><span class="arrow sample-focus"><i data-lucide="chevron-right" aria-hidden="true"></i></span><span>Фокус</span></div>
+      <div class="state"><span class="arrow sample-press"><i data-lucide="chevron-right" aria-hidden="true"></i></span><span>Нажатие</span></div>
+    </div>
+  </section>
+</div>
+<style>
+  #skinali-gallery-nav-preview {
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  #skinali-gallery-nav-preview .preview {
+    --arrow-size: 38px;
+    --arrow-shape: 50%;
+    --arrow-fill: rgba(251, 250, 246, .94);
+    --arrow-ink: #1f231f;
+    --arrow-hover: #eaf0e4;
+    --arrow-hover-ink: #4e6946;
+    --gallery-green: #6f8a68;
+    max-width: 640px;
+    margin-inline: auto;
+    padding: 18px 12px 10px;
+  }
+  #skinali-gallery-nav-preview .preview-dark {
+    --arrow-size: 36px;
+    --arrow-shape: 8px;
+    --arrow-fill: rgba(31, 39, 34, .9);
+    --arrow-ink: #fff;
+    --arrow-hover: #40583a;
+    --arrow-hover-ink: #fff;
+  }
+  #skinali-gallery-nav-preview .gallery {
+    position: relative;
+    margin: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    background: light-dark(#fbfaf6, #222924);
+    color: light-dark(#1f231f, #f1f3eb);
+  }
+  #skinali-gallery-nav-preview .picture {
+    height: clamp(112px, 26vw, 155px);
+    background:
+      radial-gradient(ellipse at 68% 115%, #ebcdb28f, transparent 57%),
+      linear-gradient(160deg, transparent 38%, #e4d8c02b 65%, transparent 67%),
+      linear-gradient(112deg, #253731 3%, #4f6257 39%, #b9bca1 71%, #efdfc3 100%);
+  }
+  #skinali-gallery-nav-preview .picture[data-frame="1"] {
+    background:
+      radial-gradient(ellipse at 28% -20%, #fff7dd, transparent 66%),
+      linear-gradient(168deg, transparent 40%, #951e1e1b 65%, transparent 67%),
+      linear-gradient(113deg, #e9d8bb, #baa491 65%, #62594f);
+  }
+  #skinali-gallery-nav-preview .picture[data-frame="2"] {
+    background:
+      radial-gradient(ellipse at 57% 110%, #d2e0bd88, transparent 58%),
+      linear-gradient(164deg, transparent 40%, #eef5d825 66%, transparent 68%),
+      linear-gradient(110deg, #132920, #465d4a 65%, #2d453c);
+  }
+  #skinali-gallery-nav-preview .side {
+    position: absolute;
+    inset-block: 0 34px;
+    display: grid;
+    place-items: center;
+    width: 50px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #skinali-gallery-nav-preview .side-left { inset-inline-start: 0; }
+  #skinali-gallery-nav-preview .side-right { inset-inline-end: 0; }
+  #skinali-gallery-nav-preview .arrow {
+    display: grid;
+    place-items: center;
+    inline-size: var(--arrow-size);
+    block-size: var(--arrow-size);
+    border-radius: var(--arrow-shape);
+    background: var(--arrow-fill);
+    color: var(--arrow-ink);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .22);
+    pointer-events: none;
+  }
+  #skinali-gallery-nav-preview .arrow svg { inline-size: 20px; block-size: 20px; stroke-width: 2; }
+  #skinali-gallery-nav-preview .sample-hover,
+  #skinali-gallery-nav-preview .side:hover .arrow {
+    background: var(--arrow-hover);
+    color: var(--arrow-hover-ink);
+  }
+  #skinali-gallery-nav-preview .side:focus-visible { outline: none; }
+  #skinali-gallery-nav-preview .sample-focus,
+  #skinali-gallery-nav-preview .side:focus-visible .arrow {
+    box-shadow: 0 0 0 2px #fbfaf6, 0 0 0 4px var(--gallery-green);
+  }
+  #skinali-gallery-nav-preview .sample-press,
+  #skinali-gallery-nav-preview .side:active .arrow {
+    background: var(--gallery-green);
+    color: #fff;
+  }
+  #skinali-gallery-nav-preview .frame-number {
+    display: grid;
+    place-items: center;
+    height: 34px;
+    font-variant-numeric: tabular-nums;
+  }
+  #skinali-gallery-nav-preview .states {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    margin-top: 12px;
+    padding: 12px 4px;
+    border-radius: 10px;
+    background: light-dark(#f5f2e9, #222924);
+    color: light-dark(#1f231f, #f1f3eb);
+  }
+  #skinali-gallery-nav-preview .state {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    text-align: center;
+  }
+</style>
+<script>
+  (() => {
+    const root = document.getElementById('skinali-gallery-nav-preview');
+    const descriptions = [
+      'Панорамное изображение с тёмными и светлыми участками',
+      'Светлое панорамное изображение',
+      'Тёмное панорамное изображение',
+    ];
+    for (const preview of root.querySelectorAll('.preview')) {
+      const picture = preview.querySelector('.picture');
+      const index = preview.querySelector('.frame-number');
+      for (const button of preview.querySelectorAll('[data-step]')) {
+        button.addEventListener('click', () => {
+          const frame = (Number(picture.dataset.frame) + Number(button.dataset.step) + descriptions.length) % descriptions.length;
+          picture.dataset.frame = String(frame);
+          picture.setAttribute('aria-label', descriptions[frame]);
+          index.textContent = `${frame + 1} / ${descriptions.length}`;
+        });
+      }
+    }
+  })();
+</script>
