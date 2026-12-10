@@ -628,7 +628,12 @@ class PopularTagsTests(TestCase):
             else:
                 self.assertNotContains(response, work.photo.url)
             self.assertNotContains(response, work.description)
-        self.assertContains(response, 'Смотреть все фото')
+        self.assertContains(
+            response,
+            '<span class="home-recent-work-card__label">'
+            'Смотреть <strong>все фото</strong> <span>наших работ</span></span>',
+            html=True,
+        )
         self.assertContains(
             response,
             f'class="home-hero__primary-action" href="{reverse("about")}"',
@@ -3301,9 +3306,9 @@ class PictDetailPageTests(TestCase):
             count=2,
         )
         self.assertContains(response, 'class="catalog-modal__detail"')
-        self.assertContains(
-            response,
-            f'class="catalog-thumbnail__similar"\n       href="{self.picture.get_absolute_url()}"',
+        self.assertRegex(
+            response.content.decode(),
+            rf'<a class="catalog-thumbnail__similar"\s+href="{re.escape(self.picture.get_absolute_url())}"',
         )
         self.assertContains(response, 'aria-label="Показать похожие"')
         self.assertContains(response, 'catalog-thumbnail-tooltips.js')
@@ -5320,11 +5325,16 @@ class FinishedWorkTests(TestCase):
         self.assertContains(
             response,
             f'href="{self.catalog_image.get_absolute_url()}"',
+            count=2,
         )
         self.assertContains(response, 'aria-label="Открыть изображение №701"')
         self.assertContains(response, f'alt="{self.catalog_image.alt}"')
         self.assertContains(response, 'class="catalog-favorite-toggle"')
-        self.assertContains(response, '<svg class="catalog-favorite-toggle__icon" width="24" height="24"')
+        self.assertContains(response, '<svg class="catalog-favorite-toggle__icon" width="19" height="19"')
+        self.assertContains(response, 'class="catalog-thumbnail__actions"')
+        self.assertContains(response, 'class="catalog-thumbnail__similar"')
+        self.assertContains(response, 'aria-label="Показать похожие"')
+        self.assertContains(response, 'data-catalog-thumbnail-tooltip data-clickable', count=2)
         self.assertContains(
             response,
             f'data-favorite-url="{reverse("favorite_toggle", args=[self.catalog_image.pk])}"',
@@ -5386,13 +5396,6 @@ class FinishedWorkTests(TestCase):
         self.assertIn(
             '.list-pages-color ul .color-option:hover,\n'
             '.list-pages-color ul .color-option:focus-within {\n\tz-index: 10;',
-            styles,
-        )
-        self.assertIn(
-            '.finished-work-modal__catalog-preview .catalog-favorite-toggle:hover,\n'
-            '.finished-work-modal__catalog-preview '
-            '.catalog-favorite-toggle:focus-visible {\n'
-            '\tbackground-color: #f2f2f2;',
             styles,
         )
         self.assertIn(

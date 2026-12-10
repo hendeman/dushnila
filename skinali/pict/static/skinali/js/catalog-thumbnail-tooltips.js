@@ -1,7 +1,7 @@
 {
   const triggerSelector = '[data-catalog-thumbnail-tooltip]';
 
-  if (document.querySelector(triggerSelector)) {
+  if (document.querySelector(`${triggerSelector}, template[id^="finished-work-caption-"]`)) {
     const tooltip = document.createElement('span');
     tooltip.className = 'catalog-thumbnail-tooltip';
     tooltip.setAttribute('aria-hidden', 'true');

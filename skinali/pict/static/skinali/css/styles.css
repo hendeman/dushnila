@@ -976,10 +976,16 @@ ul.mainmenu li > [aria-current="page"],
 		#1b211d;
 }
 
-.home-offers__inner {
+.home-offers__inner,
+.home-benefits__inner,
+.home-recent-works__inner {
 	min-height: 0;
-	padding-top: 92px;
-	padding-bottom: 100px;
+	padding-top: 46px;
+	padding-bottom: 52px;
+}
+
+.home-offers__inner {
+	padding-bottom: 50px;
 }
 
 .home-offers__header {
@@ -1126,12 +1132,6 @@ ul.mainmenu li > [aria-current="page"],
 	background-color: #fbfaf6;
 }
 
-.home-benefits__inner {
-	min-height: 0;
-	padding-top: 92px;
-	padding-bottom: 104px;
-}
-
 .home-benefits__header {
 	display: grid;
 	grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.9fr);
@@ -1236,12 +1236,6 @@ ul.mainmenu li > [aria-current="page"],
 		#ebe7dc;
 }
 
-.home-recent-works__inner {
-	min-height: 0;
-	padding-top: 92px;
-	padding-bottom: 104px;
-}
-
 /* Главная и полная галерея используют одну геометрию сетки и карточек. */
 .home-recent-works__cards,
 .finished-works-grid {
@@ -1286,24 +1280,33 @@ ul.mainmenu li > [aria-current="page"],
 }
 
 .home-recent-work-card--all {
-	padding: 28px;
-	color: #1f231f;
-	background: #d8dad6;
+	container-type: inline-size;
+	color: #fff;
+	background:
+		linear-gradient(rgb(0 0 0 / 44%), rgb(0 0 0 / 44%)),
+		#303530 url("../images/more-works.jpg") center / cover no-repeat;
 	text-align: center;
 	text-decoration: none;
-	transition: color .16s;
 }
 
-.home-recent-work-card--all:hover,
-.home-recent-work-card--all:focus-visible {
-	color: #6f8a68;
-}
-
-.home-recent-work-card--all span {
-	font-size: clamp(22px, 2.2vw, 32px);
-	font-weight: 650;
-	letter-spacing: -0.035em;
+.home-recent-work-card__label {
+	display: grid;
+	margin: clamp(10px, 9cqi, 28px);
+	font-size: clamp(13px, 9.6cqi, 40px);
+	font-weight: 400;
+	letter-spacing: -0.025em;
 	line-height: 1.15;
+	text-shadow: 0 1px 4px rgb(0 0 0 / 60%);
+}
+
+.home-recent-work-card__label > strong {
+	font-size: 1.45em;
+	font-weight: 750;
+	line-height: 1.06;
+}
+
+.home-recent-work-card__label > span {
+	font-weight: 600;
 }
 
 /* Контакты собраны в самостоятельные панели, но используют общую типографику сайта. */
@@ -2226,6 +2229,8 @@ ul.mainmenu li > [aria-current="page"],
 }
 
 .catalog-thumbnail,
+.home-recent-work-card__link,
+.home-recent-work-card--all,
 .finished-work-card__link {
 	position: relative;
 }
@@ -2237,6 +2242,8 @@ ul.mainmenu li > [aria-current="page"],
 }
 
 .catalog-thumbnail::after,
+.home-recent-work-card__link::after,
+.home-recent-work-card--all::after,
 .finished-work-card__link::after {
 	position: absolute;
 	inset: 3px;
@@ -2250,18 +2257,26 @@ ul.mainmenu li > [aria-current="page"],
 	transition: opacity .16s, box-shadow .2s ease;
 }
 
+.home-recent-work-card__link::after,
+.home-recent-work-card--all::after,
 .finished-work-card__link::after {
 	border-radius: 13px;
 }
 
 .catalog-thumbnail:hover::after,
 .catalog-thumbnail:focus-visible::after,
+.home-recent-work-card__link:hover::after,
+.home-recent-work-card__link:focus-visible::after,
+.home-recent-work-card--all:hover::after,
+.home-recent-work-card--all:focus-visible::after,
 .finished-work-card__link:hover::after,
 .finished-work-card__link:focus-visible::after {
 	opacity: 1;
 }
 
 .catalog-thumbnail:active::after,
+.home-recent-work-card__link:active::after,
+.home-recent-work-card--all:active::after,
 .finished-work-card__link:active::after {
 	opacity: 1;
 	box-shadow: inset 0px 0px 20px 5px #FFFFFF;
@@ -2281,7 +2296,7 @@ ul.mainmenu li > [aria-current="page"],
 	width: 29px;
 }
 
-.item-block :is(.catalog-thumbnail__image-number, .catalog-thumbnail__actions) {
+:is(.item-block, .finished-work-modal__catalog-preview) :is(.catalog-thumbnail__image-number, .catalog-thumbnail__actions) {
 	color: #fffdf7;
 	background: linear-gradient(var(--catalog-thumbnail-strip-angle, 90deg), #4b473ef0, #4b473e9e 58%, #4b473e05);
 }
@@ -2308,7 +2323,7 @@ ul.mainmenu li > [aria-current="page"],
 	transform: rotate(-90deg);
 }
 
-.item-block .catalog-thumbnail__image-number-text {
+:is(.item-block, .finished-work-modal__catalog-preview) .catalog-thumbnail__image-number-text {
 	text-shadow: 0 1px 2px #302c25;
 }
 
@@ -2565,31 +2580,6 @@ ul.mainmenu li > [aria-current="page"],
 	width: 100%;
 	max-width: none;
 	height: auto;
-}
-
-.finished-work-modal__catalog-preview .catalog-favorite-toggle {
-	position: absolute;
-	top: 0;
-	right: 0;
-	z-index: 2;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	box-sizing: border-box;
-	width: 30px;
-	height: 30px;
-	padding: 0;
-	border: 0;
-	border-radius: 0 3px 0 3px;
-	background: rgba(255, 255, 255, 0.88);
-	color: #1f231f;
-	cursor: pointer;
-	transition: background .16s;
-	pointer-events: auto;
-}
-
-.finished-work-modal__catalog-preview .catalog-favorite-toggle:disabled {
-	cursor: wait;
 }
 
 .catalog-favorite-toggle__icon {
@@ -3849,9 +3839,8 @@ background-color: coral;
 	position: relative;
 }
 
-.finished-work-modal__catalog-preview .catalog-favorite-toggle:hover,
-.finished-work-modal__catalog-preview .catalog-favorite-toggle:focus-visible {
-	background-color: #f2f2f2;
+.finished-work-modal__catalog-preview .catalog-favorite-toggle:disabled {
+	cursor: wait;
 }
 
 .finished-work-modal__catalog-image-link {
@@ -3863,6 +3852,11 @@ background-color: coral;
 	line-height: 0;
 }
 
+.finished-work-modal__catalog-preview :is(.catalog-thumbnail__image-number, .catalog-thumbnail__actions),
+.finished-work-modal__catalog-image-link::after {
+	border-radius: 0;
+}
+
 .finished-work-modal__catalog-image-link img {
 	display: block;
 	width: 100%;
@@ -3871,8 +3865,17 @@ background-color: coral;
 	object-fit: cover;
 }
 
-.finished-work-modal__catalog-image-link .catalog-thumbnail__image-number {
-	border-radius: 0;
+@media (min-width: 701px) {
+	.finished-work-modal__catalog-image,
+	.finished-work-modal__catalog-image-link img {
+		min-height: 0;
+	}
+
+	.finished-work-modal__catalog-image > dd {
+		position: absolute;
+		inset: 0;
+		height: auto;
+	}
 }
 
 .finished-work-modal__actions {
@@ -3948,6 +3951,13 @@ background-color: coral;
 	font-size: 13px;
 	line-height: 1.45;
 	overflow-wrap: anywhere;
+}
+
+.favorite-card__remove,
+.favorites-clear__submit,
+.favorites-share .share-toggle {
+	outline: none;
+	-webkit-tap-highlight-color: transparent;
 }
 
 .favorite-card__remove {
@@ -4107,6 +4117,10 @@ background-color: coral;
 .favorites-clear__submit:not(:disabled):hover,
 .favorites-clear__submit:focus-visible {
 	color: #222820;
+}
+
+.favorites-clear__submit:focus-visible {
+	text-decoration-thickness: 2px;
 }
 
 .favorites-share {
@@ -4291,6 +4305,13 @@ background-color: coral;
 	.site-content {
 		padding-top: 44px;
 		padding-bottom: 58px;
+	}
+
+	.home-offers__inner,
+	.home-benefits__inner,
+	.home-recent-works__inner {
+		padding-top: 22px;
+		padding-bottom: 29px;
 	}
 
 	.home-hero {
@@ -4704,9 +4725,10 @@ background-color: coral;
 		padding: 20px;
 	}
 
-	.home-benefits__inner {
-		padding-top: 68px;
-		padding-bottom: 72px;
+	.home-benefits__inner,
+	.home-recent-works__inner {
+		padding-top: 34px;
+		padding-bottom: 36px;
 	}
 
 	.home-benefits__cards {
@@ -4718,22 +4740,9 @@ background-color: coral;
 		min-height: 0;
 	}
 
-	.home-recent-works__inner {
-		padding-top: 68px;
-		padding-bottom: 72px;
-	}
-
 	.home-recent-works__cards,
 	.finished-works-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
-	.home-recent-work-card--all {
-		padding: 12px;
-	}
-
-	.home-recent-work-card--all span {
-		font-size: clamp(14px, 4vw, 18px);
 	}
 
 	.site-footer__inner {

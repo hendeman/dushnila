@@ -282,7 +282,11 @@
       {% if finished_works_url in visible_site_menu_urls %}
         <a class="home-recent-work-card home-recent-work-card--all"
            href="{{ finished_works_url }}">
-          <span>Смотреть все фото<br>наших работ</span>
+          <span class="home-recent-work-card__label">
+            Смотреть
+            <strong>все фото</strong>
+            <span>наших работ</span>
+          </span>
         </a>
       {% endif %}
     </div>

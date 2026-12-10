@@ -417,7 +417,7 @@ class SiteMenuRenderingTests(TestCase):
 
         self.assertContains(hidden_response, 'class="home-recent-works"')
         self.assertNotContains(hidden_response, 'home-recent-work-card--all')
-        self.assertNotContains(hidden_response, 'Смотреть все фото')
+        self.assertNotContains(hidden_response, 'home-recent-work-card__label')
         self.assertNotIn(
             reverse('finished_works'),
             hidden_response.context['visible_site_menu_urls'],

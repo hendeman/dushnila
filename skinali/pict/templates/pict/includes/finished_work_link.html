@@ -70,18 +70,7 @@
                   <span class="catalog-thumbnail__image-number-text">№ {{ work.catalog_image.name }}</span>
                 </span>
               </a>
-              <button type="button"
-                      class="catalog-favorite-toggle{% if work.catalog_image.pk in favorite_ids %} is-active{% endif %}"
-                      data-favorite-toggle
-                      data-catalog-favorite-toggle
-                      data-clickable
-                      data-pict-id="{{ work.catalog_image.pk }}"
-                      data-favorite-url="{% url 'favorite_toggle' work.catalog_image.pk %}"
-                      aria-pressed="{% if work.catalog_image.pk in favorite_ids %}true{% else %}false{% endif %}"
-                      aria-label="{% if work.catalog_image.pk in favorite_ids %}Удалить из избранного{% else %}Добавить в избранное{% endif %}"
-                      title="{% if work.catalog_image.pk in favorite_ids %}Удалить из избранного{% else %}Добавить в избранное{% endif %}">
-                {% include 'pict/includes/favorite_star.html' with icon_class='catalog-favorite-toggle__icon' size=24 only %}
-              </button>
+              {% include 'pict/includes/catalog_thumbnail_actions.html' with p=work.catalog_image favorite_ids=favorite_ids in_gallery_modal=True only %}
             </div>
           </dd>
         </div>
