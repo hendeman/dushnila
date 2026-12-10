@@ -1,0 +1,39 @@
+<div class="catalog-thumbnail__actions">
+  <button type="button"
+          class="catalog-favorite-toggle{% if p.pk in favorite_ids %} is-active{% endif %}"
+          data-catalog-thumbnail-tooltip{% if in_gallery_modal %} data-clickable{% endif %}
+          data-favorite-toggle
+          data-catalog-favorite-toggle
+          data-pict-id="{{ p.pk }}"
+          data-favorite-url="{% url 'favorite_toggle' p.pk %}"
+          aria-pressed="{% if p.pk in favorite_ids %}true{% else %}false{% endif %}"
+          aria-label="{% if p.pk in favorite_ids %}Удалить из избранного{% else %}Добавить в избранное{% endif %}">
+    {% include 'pict/includes/favorite_star.html' with icon_class='catalog-favorite-toggle__icon' size=19 only %}
+  </button>
+  <a class="catalog-thumbnail__similar"
+     href="{{ p.get_absolute_url }}"
+     data-catalog-thumbnail-tooltip{% if in_gallery_modal %} data-clickable{% endif %}
+     aria-label="Показать похожие">
+    {% comment %}
+    Иконка Lucide Images: https://lucide.dev/icons/images
+    ISC License
+    Copyright (c) 2026 Lucide Icons and Contributors
+    Permission to use, copy, modify, and/or distribute this software for any
+    purpose with or without fee is hereby granted, provided that the above
+    copyright notice and this permission notice appear in all copies.
+    THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+    WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+    MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+    ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+    WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+    ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+    OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+    {% endcomment %}
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <path d="M18 22H6a4 4 0 0 1-4-4V6"></path>
+      <path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18"></path>
+      <circle cx="10" cy="8" r="2"></circle>
+      <rect x="6" y="2" width="16" height="16" rx="2"></rect>
+    </svg>
+  </a>
+</div>
