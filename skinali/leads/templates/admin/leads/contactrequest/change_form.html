@@ -1,0 +1,10 @@
+{% extends "admin/change_form.html" %}
+
+{% block content %}
+  {% if request.user.is_superuser and original.ip_address %}
+    <form id="lead-ban-ip-form" method="post" action="{% url 'admin:leads_contactrequest_ban_ip' original.pk %}" hidden>
+      {% csrf_token %}
+    </form>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}
