@@ -1,6 +1,6 @@
 import time
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from django.conf import settings
 from django.contrib.admin.sites import AdminSite
@@ -11,7 +11,7 @@ from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
 from leads.admin import ContactRequestAdmin
-from leads.models import ContactRequest, ContactRequestDelivery
+from leads.models import BlockedLeadIP, ContactRequest, ContactRequestDelivery, LeadSubmissionSettings
 from leads.services.delivery_messages import format_contact_request_message
 from pict.forms import CONTACT_FORM_TOKEN_SALT, PhoneContactForm
 
@@ -340,6 +340,8 @@ class QuizSubmissionTests(TestCase):
             reverse('quiz:submit', args=[self.quiz.trigger_key]),
             self.valid_data(),
             HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+            REMOTE_ADDR='2001:0db8::17',
+            HTTP_USER_AGENT='Quiz test browser',
         )
 
         self.assertEqual(response.status_code, 200)
@@ -348,6 +350,8 @@ class QuizSubmissionTests(TestCase):
         self.assertEqual(contact_request.request_type, ContactRequest.RequestType.QUIZ)
         self.assertEqual(contact_request.name, 'Анна-Мария')
         self.assertEqual(contact_request.phone, '+375 (29) 123-45-67')
+        self.assertEqual(contact_request.ip_address, '2001:db8::17')
+        self.assertEqual(contact_request.user_agent, 'Quiz test browser')
         submission = QuizSubmission.objects.get(contact_request=contact_request)
         self.assertEqual(len(submission.answers), 6)
         self.assertEqual(submission.answers[0]['question'], 'Какая планировка у Вашей кухни:')
@@ -356,6 +360,27 @@ class QuizSubmissionTests(TestCase):
         delivery = contact_request.deliveries.get()
         self.assertEqual(delivery.channel, ContactRequestDelivery.Channel.TELEGRAM)
         self.assertEqual(delivery.status, ContactRequestDelivery.Status.PENDING)
+
+    def test_ban_and_shared_cooldown_skip_quiz_snapshot_and_delivery(self):
+        ip = '2001:db8::17'
+        settings, _ = LeadSubmissionSettings.objects.get_or_create(pk=LeadSubmissionSettings.SINGLETON_PK)
+        blocked = BlockedLeadIP.objects.create(settings=settings, ip_address=ip)
+        url = reverse('quiz:submit', args=[self.quiz.trigger_key])
+        expected_response = self.client.post(url, self.valid_data(), REMOTE_ADDR=ip)
+        self.assertTrue(expected_response.json()['ok'])
+        self.assertFalse(ContactRequest.objects.exists())
+        blocked.delete()
+
+        settings.limit_enabled = True
+        settings.request_types = [ContactRequest.RequestType.CALLBACK, ContactRequest.RequestType.QUIZ]
+        settings.save()
+        ContactRequest.objects.create(request_type=ContactRequest.RequestType.CALLBACK, name='Анна', ip_address=ip)
+        response = self.client.post(url, self.valid_data(), REMOTE_ADDR=ip)
+
+        self.assertEqual(response.json(), expected_response.json())
+        self.assertEqual(ContactRequest.objects.count(), 1)
+        self.assertFalse(QuizSubmission.objects.exists())
+        self.assertFalse(ContactRequestDelivery.objects.exists())
 
     def test_optional_city_and_gift_may_be_skipped_but_remain_in_snapshot(self):
         city, gift = self.quiz.get_public_questions()[2], self.quiz.get_public_questions()[5]
@@ -462,8 +487,10 @@ class QuizSubmissionTests(TestCase):
         self.assertIn('Жодино &amp; рядом', message)
         self.assertIn('Город &lt;район&gt;', admin_answers)
         self.assertIn('Жодино &amp; рядом', admin_answers)
+        admin_request = RequestFactory().get('/')
+        admin_request.user = Mock(is_superuser=False)
         self.assertEqual(
-            request_admin.get_fields(None, contact_request),
+            request_admin.get_fields(admin_request, contact_request),
             [
                 'request_type',
                 'name',
@@ -471,5 +498,7 @@ class QuizSubmissionTests(TestCase):
                 'get_quiz_answers',
                 'get_delivery_status',
                 'created_at',
+                'ip_address',
+                'user_agent',
             ],
         )

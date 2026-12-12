@@ -1,10 +1,11 @@
-from django.db import transaction
+from functools import partial
+
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
 
 from leads.models import ContactRequest
-from leads.services.contact_delivery import enqueue_contact_request
+from leads.services.contact_submission import save_public_contact_request
 
 from .forms import QuizContactForm
 from .models import Quiz, QuizSubmission
@@ -44,16 +45,11 @@ def submit_quiz(request, trigger_key):
             'errors': serialize_form_errors(form),
         }, status=422)
 
-    with transaction.atomic():
-        contact_request = ContactRequest.objects.create(
-            request_type=ContactRequest.RequestType.QUIZ,
-            name=form.cleaned_data['name'],
-            phone=form.cleaned_data['phone'],
-        )
-        QuizSubmission.objects.create(
-            quiz=quiz,
-            contact_request=contact_request,
-            answers=form.build_answer_snapshot(),
-        )
-        enqueue_contact_request(contact_request)
+    save_public_contact_request(
+        request,
+        ContactRequest.RequestType.QUIZ,
+        name=form.cleaned_data['name'],
+        phone=form.cleaned_data['phone'],
+        save_related=partial(QuizSubmission.objects.create, quiz=quiz, answers=form.build_answer_snapshot()),
+    )
     return success_response(quiz)

@@ -106,6 +106,10 @@ touch tmp/restart.txt
 
 Абсолютный путь к интерпретатору исключает зависимость cron от активации virtualenv. До включения production и HTTPS через технический HTTP-адрес отправляются только тестовые заявки.
 
+## Адрес посетителя в заявках
+
+Антиспам заявок использует `REMOTE_ADDR`, который веб-сервер передаёт Django. Если перед Passenger используется reverse proxy, нужно проверить, что в `REMOTE_ADDR` передаётся IP посетителя. При необходимости его должен восстановить доверенный веб-сервер. Приложение не использует клиентские `X-Forwarded-For` и `X-Real-IP` для блокировок. [Антиспам заявок](../sitecontent/lead-processing.md#антиспам-по-ip).
+
 ## Источники
 
 - [Инструкция Hostland по Django](https://www.hostland.ru/ru/docs/useful/ustanovka-freimvorka-django-i-nastroika-otobrazheniya-staticheskikh-failov)

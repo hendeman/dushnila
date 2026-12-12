@@ -1,5 +1,6 @@
 import re
 import uuid
+from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -51,6 +52,8 @@ class ContactRequest(models.Model):
         blank=True,
         verbose_name='Номер изображения на момент заявки',
     )
+    ip_address = models.GenericIPAddressField('IP-адрес', unpack_ipv4=True, null=True, blank=True, editable=False)
+    user_agent = models.TextField('User-Agent', blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Время создания')
     # Момент первого открытия в admin хранится отдельно от редактирования заявки.
     viewed_at = models.DateTimeField(
@@ -69,6 +72,49 @@ class ContactRequest(models.Model):
         verbose_name = 'Заявка'
         verbose_name_plural = 'Заявки'
         ordering = ['-created_at', '-id']
+        indexes = [models.Index(fields=['ip_address', 'created_at'], name='lead_ip_created_idx')]
+
+
+class LeadSubmissionSettings(models.Model):
+    SINGLETON_PK = 1
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=SINGLETON_PK, editable=False)
+    limit_enabled = models.BooleanField('Включить ограничение', default=False)
+    cooldown_hours = models.DecimalField(
+        'Интервал, часов', max_digits=12, decimal_places=6, default=Decimal('1'),
+        validators=[MinValueValidator(Decimal('0.000001'))],
+        help_text='Например, 0,5 часа — 30 минут. Интервал общий для всех отмеченных видов заявок.',
+    )
+    request_types = models.JSONField('Виды заявок', default=list, blank=True)
+
+    class Meta:
+        verbose_name = 'Настройки заявок'
+        verbose_name_plural = 'Настройки'
+        constraints = [
+            models.CheckConstraint(condition=models.Q(id=1), name='lead_submission_settings_singleton'),
+            models.CheckConstraint(condition=models.Q(cooldown_hours__gt=0), name='lead_cooldown_positive'),
+        ]
+
+    def __str__(self):
+        return 'Настройки заявок'
+
+
+class BlockedLeadIP(models.Model):
+    settings = models.ForeignKey(LeadSubmissionSettings, on_delete=models.CASCADE)
+    ip_address = models.GenericIPAddressField('IP-адрес', unpack_ipv4=True, unique=True)
+
+    class Meta:
+        verbose_name = 'Заблокированный IP'
+        verbose_name_plural = 'Бан-лист IP'
+        ordering = ['ip_address']
+
+    def __str__(self):
+        return self.ip_address
+
+    def clean(self):
+        super().clean()
+        if self.ip_address and '%' in self.ip_address:
+            raise ValidationError({'ip_address': 'Укажите один IPv4 или IPv6 без зоны.'})
 
 
 class ContactRequestDelivery(models.Model):

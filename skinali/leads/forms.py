@@ -1,20 +1,56 @@
 import re
+from decimal import Decimal
 
 from django import forms
 from django.core.exceptions import ValidationError
 
-from .models import ContactRequest, LeadConnection
+from .models import ContactRequest, LeadConnection, LeadSubmissionSettings
 from .secrets import encrypt_secret
 from .services.telegram_delivery import validate_proxy_url
+
+
+REQUEST_TYPE_CHOICES = [
+    (value, f'{label} (форма снята с сайта)' if value == ContactRequest.RequestType.EMAIL_MESSAGE else label)
+    for value, label in ContactRequest.RequestType.choices
+]
+
+
+class CooldownHoursInput(forms.TextInput):
+    saved_hours = None
+
+    def format_value(self, value):
+        if isinstance(value, Decimal):
+            value = value.quantize(Decimal('0.01'))
+        return super().format_value(value)
+
+    def value_from_datadict(self, data, files, name):
+        value = super().value_from_datadict(data, files, name)
+        # При сохранении без правки интервала сохраняем его исходную точность.
+        if self.saved_hours is not None and value == self.format_value(self.saved_hours):
+            return self.saved_hours
+        return value
+
+
+class LeadSubmissionSettingsForm(forms.ModelForm):
+    request_types = forms.MultipleChoiceField(
+        label='Виды заявок', choices=REQUEST_TYPE_CHOICES, required=False, widget=forms.CheckboxSelectMultiple,
+    )
+
+    class Meta:
+        model = LeadSubmissionSettings
+        fields = ('limit_enabled', 'cooldown_hours', 'request_types')
+        localized_fields = ('cooldown_hours',)
+        widgets = {'cooldown_hours': CooldownHoursInput(attrs={'inputmode': 'decimal'})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['cooldown_hours'].widget.saved_hours = self.initial.get('cooldown_hours')
 
 
 class LeadConnectionForm(forms.ModelForm):
     request_types = forms.MultipleChoiceField(
         label='Типы заявок',
-        choices=[
-            (value, f'{label} (форма снята с сайта)' if value == ContactRequest.RequestType.EMAIL_MESSAGE else label)
-            for value, label in ContactRequest.RequestType.choices
-        ],
+        choices=REQUEST_TYPE_CHOICES,
         required=False,
         widget=forms.CheckboxSelectMultiple,
     )

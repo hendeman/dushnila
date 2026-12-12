@@ -6,7 +6,6 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
-from django.db import transaction
 from django.db.models import Count, F, IntegerField, Prefetch, Q, Value
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -16,8 +15,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 from django.views.generic import DetailView, ListView, TemplateView
-from leads.models import ContactRequest
-from leads.services.contact_delivery import enqueue_contact_request
+from leads.services.contact_submission import save_public_contact_request
 from sitecontent.models import CatalogSearchSettings, SitePage
 from sorl.thumbnail.shortcuts import get_thumbnail
 
@@ -1010,24 +1008,19 @@ def submit_contact_form(request):
         return contact_success_response(request)
 
     if form.is_valid():
-        # Сначала надежно фиксируем заявку; внешняя доставка будет отдельным сервисом.
-        with transaction.atomic():
-            contact_request = ContactRequest.objects.create(
-                request_type=form_kind,
-                name=form.cleaned_data['name'],
-                phone=form.cleaned_data.get('phone', ''),
-                calculation_url=form.cleaned_data.get('calculation_url', ''),
-                email=form.cleaned_data.get('email', ''),
-                question=form.cleaned_data.get('question', ''),
-                comment=form.cleaned_data.get('comment', ''),
-                catalog_image=getattr(form, 'catalog_image', None),
-                image_number=(
-                    form.catalog_image.name
-                    if getattr(form, 'catalog_image', None)
-                    else None
-                ),
-            )
-            enqueue_contact_request(contact_request)
+        catalog_image = getattr(form, 'catalog_image', None)
+        save_public_contact_request(
+            request,
+            form_kind,
+            name=form.cleaned_data['name'],
+            phone=form.cleaned_data.get('phone', ''),
+            calculation_url=form.cleaned_data.get('calculation_url', ''),
+            email=form.cleaned_data.get('email', ''),
+            question=form.cleaned_data.get('question', ''),
+            comment=form.cleaned_data.get('comment', ''),
+            catalog_image=catalog_image,
+            image_number=catalog_image.name if catalog_image else None,
+        )
         return contact_success_response(request)
 
     if is_ajax_request(request):

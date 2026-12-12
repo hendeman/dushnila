@@ -4185,8 +4185,10 @@ class ContactFormSubmissionTests(TestCase):
             'created_at',
         ])
         self.assertEqual(request_admin.list_display[3], 'request_type')
+        admin_request = RequestFactory().get('/')
+        admin_request.user = Mock(is_superuser=False)
         self.assertEqual(
-            request_admin.get_fields(None, question_request),
+            request_admin.get_fields(admin_request, question_request),
             [
                 'request_type',
                 'name',
@@ -4194,10 +4196,12 @@ class ContactFormSubmissionTests(TestCase):
                 'question',
                 'get_delivery_status',
                 'created_at',
+                'ip_address',
+                'user_agent',
             ],
         )
         self.assertEqual(
-            request_admin.get_fields(None, purchase_request),
+            request_admin.get_fields(admin_request, purchase_request),
             [
                 'request_type',
                 'name',
@@ -4207,6 +4211,8 @@ class ContactFormSubmissionTests(TestCase):
                 'get_catalog_image_thumbnail',
                 'get_delivery_status',
                 'created_at',
+                'ip_address',
+                'user_agent',
             ],
         )
         self.assertIn(
@@ -4322,21 +4328,22 @@ class ContactRequestAdminUnreadTests(TestCase):
     def setUp(self):
         self.client.force_login(self.admin_user)
 
-    def test_leads_admin_groups_requests_and_delivery_settings(self):
+    def test_leads_admin_groups_requests_delivery_and_submission_settings(self):
         group_url = reverse('admin:app_list', args=['leads'])
         response = self.client.get(group_url)
         self.assertContains(response, 'Работа с заявками')
         self.assertEqual(
             {model['object_name'] for model in response.context['app_list'][0]['models']},
-            {'ContactRequest', 'LeadConnection'},
+            {'ContactRequest', 'LeadConnection', 'LeadSubmissionSettings'},
         )
 
         for route in (
             'leads_contactrequest_changelist', 'pict_contactrequest_changelist',
             'leads_leadconnection_changelist', 'sitecontent_leadconnection_changelist',
+            'leads_leadsubmissionsettings_changelist',
         ):
             with self.subTest(route=route):
-                response = self.client.get(reverse(f'admin:{route}'))
+                response = self.client.get(reverse(f'admin:{route}'), follow=True)
                 self.assertContains(response, f'<a href="{group_url}">Работа с заявками</a>', html=True)
 
     def test_sidebar_hides_zero_count(self):

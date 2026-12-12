@@ -3,6 +3,7 @@ import ssl
 import time
 import uuid
 from datetime import timedelta
+from decimal import Decimal
 from unittest.mock import Mock, patch
 
 import certifi
@@ -20,13 +21,14 @@ from django.utils import timezone
 from pict.forms import CONTACT_FORM_TOKEN_SALT
 
 from .forms import LeadConnectionForm
-from .models import ContactRequest, ContactRequestDelivery, LeadConnection
+from .models import BlockedLeadIP, ContactRequest, ContactRequestDelivery, LeadConnection, LeadSubmissionSettings
 from .secrets import decrypt_secret, encrypt_secret
 from .services.contact_delivery import (
     claim_delivery, enqueue_connection_test, enqueue_contact_request,
     mark_delivery_sent, process_pending_deliveries, recover_stale_deliveries,
     retry_failed_deliveries,
 )
+from .services.delivery_messages import format_contact_request_message
 from .services.email_delivery import create_backend
 
 
@@ -300,6 +302,73 @@ class LeadProcessingTests(TestCase):
         self.assertEqual(ContactRequest.objects.count(), 1)
         self.assertEqual(ContactRequestDelivery.objects.count(), 0)
 
+    def test_public_submission_stores_ip_and_user_agent_without_adding_them_to_notifications(self):
+        ip = '203.0.113.42'
+        user_agent = 'Example Browser/125'
+        response = self.client.post(
+            reverse('contact_submit'), self.callback_data(), HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+            REMOTE_ADDR=f'::ffff:{ip}', HTTP_X_FORWARDED_FOR='198.51.100.27', HTTP_USER_AGENT=user_agent,
+        )
+
+        self.assertTrue(response.json()['ok'])
+        contact_request = ContactRequest.objects.get()
+        self.assertEqual(contact_request.ip_address, ip)
+        self.assertEqual(contact_request.user_agent, user_agent)
+        message = format_contact_request_message(contact_request)
+        self.assertNotIn(ip, message)
+        self.assertNotIn(user_agent, message)
+
+    def test_ban_returns_normal_success_even_when_cooldown_is_disabled(self):
+        self.telegram()
+        settings, _ = LeadSubmissionSettings.objects.get_or_create(pk=LeadSubmissionSettings.SINGLETON_PK)
+        ip = '203.0.113.42'
+        BlockedLeadIP.objects.create(settings=settings, ip_address=ip)
+
+        blocked = self.client.post(
+            reverse('contact_submit'), self.callback_data(), HTTP_X_REQUESTED_WITH='XMLHttpRequest', REMOTE_ADDR=ip,
+        )
+        self.assertFalse(ContactRequest.objects.exists())
+        self.assertFalse(ContactRequestDelivery.objects.exists())
+
+        accepted = self.client.post(
+            reverse('contact_submit'), self.callback_data(), HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+            REMOTE_ADDR='198.51.100.27',
+        )
+        self.assertEqual(blocked.json(), accepted.json())
+        self.assertEqual(ContactRequestDelivery.objects.count(), 2)
+
+    def test_fractional_cooldown_ignores_unselected_types_and_allows_the_exact_boundary(self):
+        settings, _ = LeadSubmissionSettings.objects.get_or_create(pk=LeadSubmissionSettings.SINGLETON_PK)
+        settings.limit_enabled = True
+        settings.cooldown_hours = Decimal('0.5')
+        settings.request_types = [ContactRequest.RequestType.CALLBACK]
+        settings.save()
+        ip = '203.0.113.42'
+        now = timezone.now()
+        for request_type, minutes_ago in [('callback', 30), ('question', 5)]:
+            existing = self.request(request_type=request_type, ip_address=ip)
+            ContactRequest.objects.filter(pk=existing.pk).update(created_at=now - timedelta(minutes=minutes_ago))
+
+        with patch('leads.services.contact_submission.timezone.now', return_value=now):
+            for _ in range(2):
+                response = self.client.post(
+                    reverse('contact_submit'), self.callback_data(), HTTP_X_REQUESTED_WITH='XMLHttpRequest', REMOTE_ADDR=ip,
+                )
+                self.assertTrue(response.json()['ok'])
+
+        self.assertEqual(ContactRequest.objects.filter(request_type='callback', ip_address=ip).count(), 2)
+
+    def test_missing_ip_does_not_group_submissions(self):
+        settings, _ = LeadSubmissionSettings.objects.get_or_create(pk=LeadSubmissionSettings.SINGLETON_PK)
+        settings.limit_enabled = True
+        settings.request_types = [ContactRequest.RequestType.CALLBACK]
+        settings.save()
+
+        for _ in range(2):
+            response = self.client.post(reverse('contact_submit'), self.callback_data(), REMOTE_ADDR='')
+            self.assertEqual(response.status_code, 200)
+        self.assertEqual(ContactRequest.objects.filter(ip_address__isnull=True, user_agent='').count(), 2)
+
     @patch('leads.services.contact_delivery.ContactRequestDelivery.objects.get_or_create', side_effect=RuntimeError('queue failure'))
     def test_public_form_rolls_back_request_when_queue_write_fails(self, enqueue):
         self.telegram()
@@ -414,3 +483,116 @@ class LeadConnectionAdminTests(TestCase):
         editor = self.client.get(response.url)
         self.assertContains(editor, 'Ожидает отправки')
         self.assertNotContains(editor, 'admin-token')
+
+
+class LeadSubmissionAdminTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.owner = get_user_model().objects.create_superuser('submission-owner')
+        cls.staff = get_user_model().objects.create_user('submission-staff', is_staff=True)
+        cls.staff.user_permissions.set(Permission.objects.filter(
+            content_type__app_label='leads',
+            content_type__model__in=('contactrequest', 'leadsubmissionsettings', 'blockedleadip'),
+        ))
+        cls.submission_settings, _ = LeadSubmissionSettings.objects.get_or_create(pk=LeadSubmissionSettings.SINGLETON_PK)
+        cls.lead = ContactRequest.objects.create(
+            request_type='callback', name='Анна', ip_address='203.0.113.42', user_agent='<script>browser</script>',
+        )
+
+    def test_settings_admin_updates_interval_and_manages_bans_inline(self):
+        self.client.force_login(self.owner)
+        url = reverse('admin:leads_leadsubmissionsettings_change', args=[self.submission_settings.pk])
+        response = self.client.get(reverse('admin:leads_leadsubmissionsettings_changelist'))
+        self.assertRedirects(response, url)
+        self.assertContains(self.client.get(url), 'value="1,00"')
+        data = {
+            'limit_enabled': 'on', 'cooldown_hours': '0,5', 'request_types': ['callback', 'quiz'],
+            'blockedleadip_set-TOTAL_FORMS': '1', 'blockedleadip_set-INITIAL_FORMS': '0',
+            'blockedleadip_set-0-ip_address': '2001:0db8::17', '_save': '1',
+        }
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.submission_settings.refresh_from_db()
+        self.assertTrue(self.submission_settings.limit_enabled)
+        self.assertEqual(self.submission_settings.cooldown_hours, Decimal('0.5'))
+        self.assertEqual(self.submission_settings.request_types, ['callback', 'quiz'])
+        entry = BlockedLeadIP.objects.get(ip_address='2001:db8::17')
+        response = self.client.get(url)
+        self.assertContains(response, 'value="0,50"')
+        self.assertContains(response, '<p>2001:db8::17</p>', html=True)
+        self.assertNotContains(response, 'name="blockedleadip_set-0-ip_address"')
+        self.assertContains(response, 'name="blockedleadip_set-0-DELETE"')
+        self.assertContains(response, 'name="blockedleadip_set-1-ip_address"')
+
+        del data['limit_enabled']
+        data.update({
+            'blockedleadip_set-INITIAL_FORMS': '1', 'blockedleadip_set-0-id': entry.pk,
+            'blockedleadip_set-0-ip_address': '203.0.113.42',
+        })
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        entry.refresh_from_db()
+        self.assertEqual(entry.ip_address, '2001:db8::17')
+        self.submission_settings.refresh_from_db()
+        self.assertFalse(self.submission_settings.limit_enabled)
+        self.assertEqual(self.submission_settings.request_types, ['callback', 'quiz'])
+
+        del data['blockedleadip_set-0-ip_address']
+        data['blockedleadip_set-0-DELETE'] = 'on'
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.assertFalse(BlockedLeadIP.objects.exists())
+
+    def test_saving_displayed_interval_preserves_existing_precision(self):
+        self.client.force_login(self.owner)
+        LeadSubmissionSettings.objects.filter(pk=self.submission_settings.pk).update(cooldown_hours=Decimal('0.004321'))
+        url = reverse('admin:leads_leadsubmissionsettings_change', args=[self.submission_settings.pk])
+        self.assertContains(self.client.get(url), 'value="0,00"')
+
+        response = self.client.post(url, {
+            'cooldown_hours': '0,00', 'blockedleadip_set-TOTAL_FORMS': '1',
+            'blockedleadip_set-INITIAL_FORMS': '0', '_save': '1',
+        })
+
+        self.assertEqual(response.status_code, 302)
+        self.submission_settings.refresh_from_db()
+        self.assertEqual(self.submission_settings.cooldown_hours, Decimal('0.004321'))
+
+    def test_card_ban_is_superuser_only_csrf_protected_and_idempotent(self):
+        client = Client(enforce_csrf_checks=True)
+        card = reverse('admin:leads_contactrequest_change', args=[self.lead.pk])
+        ban = reverse('admin:leads_contactrequest_ban_ip', args=[self.lead.pk])
+        settings_url = reverse('admin:leads_leadsubmissionsettings_change', args=[self.submission_settings.pk])
+        client.force_login(self.staff)
+        response = client.get(card)
+        self.assertContains(response, self.lead.ip_address)
+        self.assertContains(response, '&lt;script&gt;browser&lt;/script&gt;')
+        self.assertNotContains(response, 'Добавить в бан')
+        token = client.cookies['csrftoken'].value
+        self.assertEqual(client.post(ban, {'csrfmiddlewaretoken': token}).status_code, 403)
+        self.assertEqual(client.get(settings_url).status_code, 403)
+
+        client.force_login(self.owner)
+        response = client.get(card)
+        self.assertContains(response, 'Добавить в бан')
+        self.assertContains(response, 'form="lead-ban-ip-form"')
+        self.assertContains(response, f'action="{ban}"')
+        self.assertEqual(client.get(ban).status_code, 405)
+        self.assertEqual(client.post(ban).status_code, 403)
+        token = client.cookies['csrftoken'].value
+        for _ in range(2):
+            self.assertRedirects(client.post(ban, {'csrfmiddlewaretoken': token}), card)
+        self.assertEqual(BlockedLeadIP.objects.filter(ip_address=self.lead.ip_address).count(), 1)
+
+    def test_admin_can_add_request_without_ip_or_user_agent(self):
+        self.client.force_login(self.owner)
+        url = reverse('admin:leads_contactrequest_add')
+        response = self.client.get(url)
+        self.assertNotContains(response, 'User-Agent')
+        self.assertNotContains(response, 'IP-адрес')
+        data = {'request_type': 'callback', 'name': 'Елена', 'phone': '+375291112233', '_save': '1'}
+        for inline in response.context['inline_admin_formsets']:
+            data.update({field.html_name: field.value() for field in inline.formset.management_form})
+
+        response = self.client.post(url, data | {'ip_address': '203.0.113.42', 'user_agent': 'Ignored'})
+        self.assertEqual(response.status_code, 302)
+        lead = ContactRequest.objects.get(name='Елена')
+        self.assertIsNone(lead.ip_address)
+        self.assertEqual(lead.user_agent, '')

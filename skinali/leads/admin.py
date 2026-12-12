@@ -1,16 +1,18 @@
 from django.contrib import admin, messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Count, Max, Q
-from django.shortcuts import redirect
-from django.urls import reverse
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import path, reverse
 from django.utils import timezone
+from django.utils.decorators import method_decorator
 from django.utils.html import format_html, format_html_join
+from django.views.decorators.http import require_POST
 
 from pict.admin import AdminImagePreviewMixin
-from skinali.admin_mixins import SuperuserAdminMixin
+from skinali.admin_mixins import SingletonAdminMixin, SuperuserAdminMixin
 
-from .forms import LeadConnectionForm
-from .models import ContactRequest, ContactRequestDelivery, LeadConnection
+from .forms import LeadConnectionForm, LeadSubmissionSettingsForm
+from .models import BlockedLeadIP, ContactRequest, ContactRequestDelivery, LeadConnection, LeadSubmissionSettings
 from .services.contact_delivery import enqueue_connection_test, enqueue_contact_request, retry_failed_deliveries
 from .services.delivery_errors import DeliveryConfigurationError
 
@@ -36,6 +38,31 @@ class ContactRequestDeliveryInline(admin.TabularInline):
 
     def has_add_permission(self, request, obj=None):
         return False
+
+
+class BlockedLeadIPInline(admin.TabularInline):
+    model = BlockedLeadIP
+    fields = ('ip_address',)
+    extra = 1
+
+    class Media:
+        css = {'all': ('leads/css/blocked-ip-inline.css',)}
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(LeadSubmissionSettings)
+class LeadSubmissionSettingsAdmin(SingletonAdminMixin, admin.ModelAdmin):
+    form = LeadSubmissionSettingsForm
+    fieldsets = (
+        ('Ограничение заявок по IP', {'fields': ('limit_enabled', 'cooldown_hours', 'request_types')}),
+    )
+    inlines = [BlockedLeadIPInline]
+    actions = None
+
+    def has_add_permission(self, request):
+        return super().has_add_permission(request) and not self.model.objects.exists()
 
 
 @admin.register(ContactRequest)
@@ -91,6 +118,9 @@ class ContactRequestAdmin(AdminImagePreviewMixin, admin.ModelAdmin):
         'get_calculation_link',
         'get_delivery_status',
         'created_at',
+        'ip_address',
+        'user_agent',
+        'ip_address_with_ban_action',
     ]
     add_fields = [
         'request_type',
@@ -129,10 +159,49 @@ class ContactRequestAdmin(AdminImagePreviewMixin, admin.ModelAdmin):
     def get_fields(self, request, obj=None):
         if obj is None:
             return self.add_fields
+        ip_field = 'ip_address_with_ban_action' if request.user.is_superuser else 'ip_address'
+        metadata_fields = (ip_field, 'user_agent')
         request_fields = self.request_fields_by_type.get(obj.request_type)
         if request_fields is None:
-            return self.add_fields
-        return [self.service_fields[0], *request_fields, *self.service_fields[1:]]
+            return [*self.add_fields, *metadata_fields]
+        return [self.service_fields[0], *request_fields, *self.service_fields[1:], *metadata_fields]
+
+    def get_urls(self):
+        return [
+            path(
+                '<int:object_id>/ban-ip/', self.admin_site.admin_view(self.ban_ip_view),
+                name='leads_contactrequest_ban_ip',
+            ),
+            *super().get_urls(),
+        ]
+
+    @method_decorator(require_POST)
+    def ban_ip_view(self, request, object_id):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        contact_request = get_object_or_404(ContactRequest, pk=object_id)
+        if contact_request.ip_address:
+            settings, _ = LeadSubmissionSettings.objects.get_or_create(pk=LeadSubmissionSettings.SINGLETON_PK)
+            _, created = BlockedLeadIP.objects.get_or_create(
+                ip_address=contact_request.ip_address, defaults={'settings': settings},
+            )
+            if created:
+                self.log_change(request, contact_request, f'IP {contact_request.ip_address} добавлен в бан-лист.')
+            self.message_user(request, f'IP {contact_request.ip_address} в бан-листе.')
+        else:
+            self.message_user(request, 'У заявки нет IP-адреса.', level=messages.WARNING)
+        return redirect(reverse('admin:leads_contactrequest_change', args=[object_id], current_app=self.admin_site.name))
+
+    @admin.display(description='IP-адрес', empty_value='—')
+    def ip_address_with_ban_action(self, obj):
+        if not obj.ip_address:
+            return None
+        if BlockedLeadIP.objects.filter(ip_address=obj.ip_address).exists():
+            return f'{obj.ip_address} (в бан-листе)'
+        return format_html(
+            '{} &nbsp; <button type="submit" class="button" form="lead-ban-ip-form">Добавить в бан</button>',
+            obj.ip_address,
+        )
 
     def change_view(self, request, object_id, form_url='', extra_context=None):
         response = super().change_view(request, object_id, form_url, extra_context)
