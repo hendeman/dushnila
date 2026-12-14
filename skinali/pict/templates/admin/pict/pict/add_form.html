@@ -1,0 +1,47 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'skinali/css/admin-pict-import.css' %}">
+{% endblock %}
+
+{% block form_top %}
+  {{ block.super }}
+  {% if not is_popup %}
+    <div id="pict-json-import" class="pict-import-panel" hidden
+         data-enabled="{{ pict_import.enabled|yesno:'true,false' }}"
+         data-photo-enabled="{{ pict_import.photo_enabled|yesno:'true,false' }}"
+         data-scope="{{ pict_import.series_scope }}"
+         data-prepare-url="{% url 'admin:pict_pict_prepare_import' %}"
+         data-settings-url="{% url 'admin:pict_pict_import_settings' %}">
+      <div class="pict-import-actions">
+        <button type="button" class="button" id="pict-import-open">Импорт JSON</button>
+        <button type="button" class="button" id="pict-import-change-folder" hidden>Сменить папку</button>
+        <button type="button" class="button" id="pict-import-close-series" hidden>Завершить серию</button>
+        <span id="pict-import-folder-label" hidden>Текущая папка ..\<code id="pict-import-folder-name"></code></span>
+      </div>
+      <p class="help" id="pict-import-folder-help" hidden>
+        Чтобы увидеть новые файлы, нажмите «Сменить папку» и снова выберите ту же папку.<br>
+        JPG-файлы для импорта должны находиться в выбранной папке.
+      </p>
+      <input type="file" id="pict-import-json-file" accept=".json,application/json" hidden>
+      <input type="file" id="pict-import-directory" webkitdirectory hidden>
+      <div id="pict-import-file-choice" class="pict-import-actions" hidden>
+        <label for="pict-import-files">Файл JSON</label>
+        <select id="pict-import-files"></select>
+      </div>
+      <p id="pict-import-status" role="status" hidden></p>
+      <div id="pict-import-pending" class="pict-import-actions" hidden>
+        <span>Будут созданы новые теги: <span id="pict-import-pending-names"></span></span>
+        <button type="button" class="button" id="pict-import-remove-tags">Не добавлять новые теги</button>
+      </div>
+    </div>
+    <input type="hidden" name="_import_tag_token" value="{{ pict_import.tag_token }}">
+    <input type="hidden" name="_import_photo_name" value="{{ pict_import.photo }}">
+    {{ pict_import.labels|json_script:"pict-import-labels" }}
+    {{ pict_import.new_tags|json_script:"pict-import-new-tags" }}
+    <script defer src="{% static 'skinali/js/admin-pict-import-series.js' %}"></script>
+    <script defer src="{% static 'skinali/js/admin-pict-import.js' %}"></script>
+  {% endif %}
+{% endblock %}

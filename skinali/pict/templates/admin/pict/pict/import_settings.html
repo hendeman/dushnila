@@ -1,0 +1,49 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'skinali/css/admin-pict-import.css' %}">
+{% endblock %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Начало</a> &rsaquo;
+    <a href="{% url 'admin:pict_pict_changelist' %}">Изображения</a> &rsaquo;
+    {{ title }}
+  </div>
+{% endblock %}
+
+{% block content %}
+  <form method="post" id="pict-import-settings">
+    {% csrf_token %}
+    <fieldset class="module aligned pict-import-settings-fields">
+      <h2>Поля для автозаполнения</h2>
+      {{ form.enabled_fields.errors }}
+      <div id="{{ form.enabled_fields.auto_id }}">
+        {% for option in form.enabled_fields %}
+          <div>
+            {{ option }}
+            {% if option.data.value == 'tags' %}
+              <div id="pict-import-tag-setting"{% if 'tags' not in form.enabled_fields.value %} hidden{% endif %}>
+                {{ form.create_missing_tags.errors }}
+                {{ form.create_missing_tags }} {{ form.create_missing_tags.label_tag }}
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <fieldset class="module aligned pict-import-template">
+      <h2><label for="pict-import-example">Шаблон JSON</label></h2>
+      <textarea id="pict-import-example" rows="12" readonly>{}</textarea>
+      <div class="pict-import-actions">
+        <button type="button" class="button" id="pict-import-copy">Копировать JSON</button>
+        <span id="pict-import-copy-status" role="status"></span>
+      </div>
+    </fieldset>
+    <div class="submit-row"><input type="submit" class="default" value="Сохранить настройки"></div>
+  </form>
+  {{ import_examples|json_script:"pict-import-examples" }}
+  <script defer src="{% static 'skinali/js/admin-pict-import-settings.js' %}"></script>
+{% endblock %}

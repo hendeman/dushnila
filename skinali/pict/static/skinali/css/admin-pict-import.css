@@ -1,0 +1,59 @@
+.pict-import-panel {
+    margin-bottom: 16px;
+    padding: 12px;
+    border: 1px solid var(--hairline-color);
+    border-radius: 4px;
+}
+
+.pict-import-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pict-import-actions + .pict-import-actions,
+#pict-import-pending,
+#pict-import-status {
+    margin-top: 10px;
+}
+
+.pict-import-panel [hidden],
+.pict-import-panel[hidden],
+#pict-import-tag-setting[hidden] {
+    display: none;
+}
+
+.pict-import-actions .button {
+    cursor: pointer;
+    font: inherit;
+}
+
+.pict-import-settings-fields > div,
+.pict-import-template .pict-import-actions {
+    padding: 10px;
+}
+
+#pict-import-tag-setting {
+    margin-inline-start: 1.5em;
+}
+
+#pict-import-example {
+    display: block;
+    box-sizing: border-box;
+    width: min(100%, 48em);
+    font-family: var(--font-family-monospace);
+}
+
+.pict-import-field-error {
+    margin: 8px 0 0;
+}
+
+.pict-import-status-error {
+    color: var(--error-fg);
+}
+
+.pict-import-pending-tag {
+    color: var(--link-fg);
+    text-decoration: underline;
+}
