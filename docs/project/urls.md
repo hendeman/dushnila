@@ -9,6 +9,8 @@
 | Путь | Назначение |
 |---|---|
 | `/<DJANGO_ADMIN_PATH>/` | Django Admin; локальное значение по умолчанию — `/admin/` |
+| `/<DJANGO_ADMIN_PATH>/pict/pict/import-settings/` | GET/POST общих настроек импорта JSON, имя `admin:pict_pict_import_settings` |
+| `/<DJANGO_ADMIN_PATH>/pict/pict/prepare-import/` | POST с JSON и CSRF для подготовки автозаполнения без сохранения карточки, имя `admin:pict_pict_prepare_import` |
 | `/robots.txt` | Текстовые правила обхода, очистка рекламных параметров для Яндекса и абсолютная ссылка на XML-карту |
 | `/sitemap.xml` | XML-карта постоянных страниц, опубликованных изображений и статей, непустых категорий и непустых тегов |
 | `/quiz/` | маршруты POST-обработчика из `quiz.urls` |

@@ -14,6 +14,7 @@ from skinali.admin_order import reorder_admin_objects
 from sitecontent.admin_seo import SeoAdminMixin
 from sitecontent.models import CatalogSearchSettings
 
+from pict.admin_json_import import PictJsonImportAdminMixin
 from pict.forms import FinishedWorkAdminForm, PictAdminForm
 from pict.models import (
     Category,
@@ -261,6 +262,7 @@ class AdminPhotoRenameMixin:
 
 
 class PictAdmin(
+    PictJsonImportAdminMixin,
     SeoAdminMixin,
     AdminImagePreviewMixin,
     AdminPhotoRenameMixin,

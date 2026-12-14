@@ -370,6 +370,29 @@ class Category(SeoLandingContent):
         ordering = ['position', 'pk']
 
 
+class PictImportSettings(models.Model):
+    CODE = 'catalog'
+
+    code = models.CharField(max_length=20, primary_key=True, default=CODE, editable=False)
+    enabled_fields = models.JSONField(default=list, blank=True)
+    create_missing_tags = models.BooleanField(default=False)
+
+    @classmethod
+    def current(cls):
+        return cls.objects.filter(pk=cls.CODE).first() or cls()
+
+    @property
+    def allows_new_tags(self):
+        return self.create_missing_tags and 'tags' in self.enabled_fields
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(code='catalog'), name='pict_import_settings_singleton',
+            ),
+        ]
+
+
 class Pict(SeoPageContent):
     name = models.IntegerField(
         unique=True,
