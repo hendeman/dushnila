@@ -176,6 +176,8 @@
 .calculator-order-status__retry > svg { width: 15px; height: 15px; }
 
 @media (hover: hover) {
+    .price-select > select:enabled:hover { background-color: #eee; }
+
     .price-calculator__fields a[href]:hover,
     .price-calculator__fields label[for]:hover,
     .price-calculator__fields .price-hint > summary:hover,
