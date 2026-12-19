@@ -1,0 +1,17 @@
+{% extends "admin/pict/pict/ai_import_base.html" %}
+{% load static %}
+
+{% block ai_import_breadcrumb %}<a href="{{ ai_settings_url }}">Настройка ИИ импорта</a> &rsaquo; {{ title }}{% endblock %}
+
+{% block content %}
+  <form method="post" id="pict-ai-model-settings" {% if not form.is_bound and form.initial.api_key %}data-saved-key{% endif %}>
+    {% csrf_token %}
+    <fieldset class="module">
+      <h2>Подключение модели</h2>
+      <div class="pict-ai-fields pict-ai-model-fields">{{ form.as_div }}</div>
+    </fieldset>
+    <div class="submit-row"><input type="submit" class="default" value="Сохранить"></div>
+  </form>
+  {{ body_templates|json_script:"pict-ai-request-body-templates" }}
+  <script defer src="{% static 'skinali/js/admin-ai-import.js' %}?v=2"></script>
+{% endblock %}

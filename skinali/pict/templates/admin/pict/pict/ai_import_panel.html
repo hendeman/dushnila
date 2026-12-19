@@ -1,0 +1,49 @@
+{% load static %}
+<div class="pict-import-panel" id="pict-ai-import" hidden
+     data-bound="{{ adminform.form.is_bound|yesno:'true,false' }}"
+     data-context-url="{% url 'admin:pict_pict_ai_context' %}"
+     data-generate-url="{% url 'admin:pict_pict_ai_generate' %}">
+  <label><input type="checkbox" id="pict-ai-enabled" autocomplete="off"> Использовать ИИ</label>
+  <div id="pict-ai-controls" hidden>
+    {% if pict_ai_models %}
+      <div class="pict-ai-actions">
+        <label for="pict-ai-model">Модель</label>
+        <select id="pict-ai-model" autocomplete="off">
+          <option value="">Выберите модель</option>
+          {% for model in pict_ai_models %}
+            <option value="{{ model.pk }}"{% if model.pk == pict_ai_default_model_id %} selected{% endif %}>{{ model.name }}</option>
+          {% endfor %}
+        </select>
+        <button type="button" class="button" id="pict-ai-edit-context">Редактировать контекст</button>
+        <button type="button" class="button" id="pict-ai-regenerate" disabled>Сгенерировать заново</button>
+      </div>
+      <p id="pict-ai-status" role="status" hidden></p>
+    {% else %}
+      <p>Нет доступных моделей</p>
+    {% endif %}
+  </div>
+  {% if pict_ai_models %}
+    <dialog class="pict-ai-dialog" id="pict-ai-fields-dialog" aria-labelledby="pict-ai-fields-title">
+      <h2 id="pict-ai-fields-title">Повторная генерация</h2>
+      <p>Выберите поля, которые нужно заполнить заново. Остальные значения сохранятся.</p>
+      <label class="pict-ai-select-all"><input type="checkbox" id="pict-ai-all-fields" autocomplete="off"> Все поля</label>
+      <div class="pict-ai-field-list" id="pict-ai-field-list"></div>
+      <div class="pict-ai-actions">
+        <button type="button" class="button default" id="pict-ai-generate-selected" disabled>Сгенерировать</button>
+        <button type="button" class="button" data-close-dialog>Отмена</button>
+      </div>
+    </dialog>
+    <dialog class="pict-ai-dialog" id="pict-ai-context-dialog" aria-labelledby="pict-ai-context-title" autofocus>
+      <h2 id="pict-ai-context-title">Общий контекст</h2>
+      <label for="pict-ai-context-text">Контекст для всех моделей</label>
+      <textarea id="pict-ai-context-text" rows="7"></textarea>
+      <div class="pict-ai-actions">
+        <button type="button" class="button" id="pict-ai-save-context">Сохранить</button>
+        <button type="button" class="button" id="pict-ai-save-regenerate">Сохранить и сгенерировать</button>
+        <button type="button" class="button" data-close-dialog>Отмена</button>
+      </div>
+      <p id="pict-ai-context-status" role="status" hidden></p>
+    </dialog>
+  {% endif %}
+</div>
+<script defer src="{% static 'skinali/js/admin-ai-import.js' %}?v=4"></script>

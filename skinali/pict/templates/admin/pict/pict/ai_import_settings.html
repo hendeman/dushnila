@@ -1,0 +1,158 @@
+{% extends "admin/pict/pict/ai_import_base.html" %}
+{% load static %}
+
+{% block content %}
+  <div id="pict-ai-settings"
+       data-context-url="{% url 'admin:pict_pict_ai_context' %}"
+       data-generate-url="{% url 'admin:pict_pict_ai_generate' %}">
+    <section class="module">
+      <h2>Модели</h2>
+      <form method="post" action="{{ ai_settings_url }}" id="pict-ai-default-model-form">
+        {% csrf_token %}
+        <input type="hidden" name="section" value="default_model">
+        {% if ai_models %}
+          <table class="pict-ai-model-list">
+            <thead>
+              <tr>
+                <th scope="col">Название</th>
+                <th scope="col">Тип API</th>
+                <th scope="col">Идентификатор</th>
+                <th scope="col" class="pict-ai-default-model">По умолчанию</th>
+                <th scope="col">Действия</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for model in ai_models %}
+                <tr>
+                  <th scope="row"><a href="{% url 'admin:pict_pict_ai_model_change' model.pk %}">{{ model.name }}</a></th>
+                  <td>{{ model.get_api_type_display }}</td>
+                  <td>{{ model.model_id }}</td>
+                  <td class="pict-ai-default-model">
+                    <input type="radio" name="default_model" value="{{ model.pk }}" autocomplete="off"
+                           aria-label="По умолчанию — {{ model.name }}" {% if model.pk == default_model_id %}checked{% endif %}>
+                  </td>
+                  <td>
+                    <div class="pict-ai-actions">
+                      <button class="button" type="button" data-test-model="{{ model.pk }}" data-model-name="{{ model.name }}">Протестировать</button>
+                      <a href="{% url 'admin:pict_pict_ai_model_delete' model.pk %}">Удалить</a>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p>Добавьте модель для анализа изображений.</p>
+        {% endif %}
+        <div class="pict-ai-actions">
+          <a class="button" href="{% url 'admin:pict_pict_ai_model_add' %}">Добавить модель</a>
+          <span id="pict-ai-default-model-status" role="status" hidden></span>
+        </div>
+      </form>
+    </section>
+
+    <form method="post" id="pict-ai-context-settings">
+      {% csrf_token %}
+      <input type="hidden" name="section" value="context">
+      <fieldset class="module">
+        <h2>Общий контекст</h2>
+        <div class="pict-ai-fields">
+          {{ context_form.context.errors }}
+          {{ context_form.context.label_tag }}
+          {{ context_form.context }}
+          <p class="help">Укажите правила заполнения и формат JSON-ответа. Сайт добавит только списки для включённых полей color, cat и tags.</p>
+          <div class="pict-ai-actions">
+            <input type="submit" class="default" value="Сохранить контекст">
+            <input type="button" class="default" id="pict-ai-show-context" value="Показать полный контекст"
+                   aria-controls="pict-ai-context-preview" aria-expanded="false">
+          </div>
+          <p id="pict-ai-preview-status" role="status" hidden></p>
+          <pre class="pict-ai-output" id="pict-ai-context-preview" hidden></pre>
+        </div>
+      </fieldset>
+    </form>
+
+    <section class="module">
+      <h2>Прокси для вызовов API</h2>
+      <div class="pict-ai-fields">
+        <div class="pict-ai-actions">
+          <form method="post" action="{{ ai_settings_url }}" id="pict-ai-proxy-toggle">
+            {% csrf_token %}
+            <input type="hidden" name="section" value="proxy_enabled">
+            <label>
+              <input type="checkbox" name="proxy_enabled" value="1" autocomplete="off"
+                     {% if proxy_enabled and proxy_address %}checked{% endif %}
+                     {% if not proxy_address %}disabled{% endif %}>
+              Использовать прокси
+            </label>
+          </form>
+          <button type="button" class="button" id="pict-ai-edit-proxy">
+            {% if proxy_address %}Изменить прокси{% else %}Добавить прокси{% endif %}
+          </button>
+          {% if proxy_address %}
+            <code>{{ proxy_address }}</code>
+          {% endif %}
+        </div>
+        <p id="pict-ai-proxy-status" role="status" hidden></p>
+      </div>
+    </section>
+
+    <dialog class="pict-ai-dialog" id="pict-ai-proxy-dialog" aria-labelledby="pict-ai-proxy-title"
+            data-has-errors="{{ proxy_form.errors|yesno:'true,false' }}">
+      <h2 id="pict-ai-proxy-title">{% if proxy_address %}Изменить прокси{% else %}Добавить прокси{% endif %}</h2>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="section" value="proxy">
+        <div class="pict-ai-fields">{{ proxy_form.as_div }}</div>
+        <div class="pict-ai-actions">
+          <input type="submit" class="default" value="Сохранить прокси">
+          <button type="button" class="button" data-close-dialog>Отмена</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="pict-ai-dialog" id="pict-ai-test-dialog" aria-labelledby="pict-ai-test-title">
+      <header class="pict-ai-test-header">
+        <h2 id="pict-ai-test-title"></h2>
+        <button type="button" class="pict-ai-test-close" data-close-dialog aria-label="Закрыть">&times;</button>
+      </header>
+      <form id="pict-ai-test-form">
+        {% csrf_token %}
+        <input type="hidden" name="model">
+        <input type="hidden" name="test" value="1">
+        <label for="pict-ai-test-image">Тестовое изображение</label>
+        <input type="file" id="pict-ai-test-image" name="image" accept="image/*" required autofocus>
+        <div class="pict-ai-actions">
+          <input type="submit" value="Запустить тест">
+        </div>
+      </form>
+      <p id="pict-ai-test-status" role="status" hidden></p>
+      <div id="pict-ai-test-output" hidden>
+        <div id="pict-ai-diagnostics" hidden>
+          <h3>Диагностика запроса</h3>
+          <dl class="pict-ai-metrics">
+            <div><dt>HTTP-статус</dt><dd id="pict-ai-http-status"></dd></div>
+            <div><dt>Время запроса</dt><dd id="pict-ai-elapsed"></dd></div>
+            <div><dt>Входящие токены</dt><dd id="pict-ai-input-tokens"></dd></div>
+            <div><dt>Исходящие токены</dt><dd id="pict-ai-output-tokens"></dd></div>
+            <div><dt>Причина завершения</dt><dd id="pict-ai-finish-reason"></dd></div>
+            <div><dt>Корректный объект JSON</dt><dd id="pict-ai-json-valid"></dd></div>
+            <div><dt>Принято полей от ИИ</dt><dd id="pict-ai-accepted-fields"></dd></div>
+          </dl>
+          <p id="pict-ai-token-limit" class="pict-ai-error" hidden>Достигнут лимит выходных токенов. Ответ мог оборваться. Увеличьте лимит в теле запроса модели.</p>
+        </div>
+        <div id="pict-ai-model-answer" hidden>
+          <h3>Ответ модели</h3>
+          <pre class="pict-ai-output" id="pict-ai-raw-answer"></pre>
+          <h3>Проверка полей</h3>
+          <pre class="pict-ai-output" id="pict-ai-test-validation"></pre>
+        </div>
+        <details id="pict-ai-response-details" hidden>
+          <summary>Полный ответ API</summary>
+          <pre class="pict-ai-output" id="pict-ai-response-body"></pre>
+        </details>
+      </div>
+    </dialog>
+  </div>
+  <script defer src="{% static 'skinali/js/admin-ai-import.js' %}?v=2"></script>
+{% endblock %}

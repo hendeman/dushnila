@@ -1,0 +1,14 @@
+{% extends "admin/pict/pict/ai_import_base.html" %}
+
+{% block ai_import_breadcrumb %}<a href="{{ ai_settings_url }}">Настройка ИИ импорта</a> &rsaquo; {{ title }}{% endblock %}
+
+{% block content %}
+  <p>Удалить модель «{{ ai_model }}» из настроек ИИ импорта?</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="pict-ai-actions">
+      <input type="submit" value="Удалить модель">
+      <a href="{{ ai_settings_url }}">Отмена</a>
+    </div>
+  </form>
+{% endblock %}
