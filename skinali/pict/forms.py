@@ -103,7 +103,7 @@ class BaseContactForm(forms.Form):
     )
     # Поле должно оставаться обычным текстовым: многие боты пропускают input type="hidden".
     website = forms.CharField(
-        label='Ваш сайт',
+        label='Ваш город',
         required=False,
         widget=forms.TextInput(attrs={
             'autocomplete': 'off',
