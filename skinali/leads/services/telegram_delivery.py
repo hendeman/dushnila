@@ -26,15 +26,20 @@ def validate_proxy_url(value):
         raise ValidationError('Прокси должен иметь формат http(s)://host:port без пути и параметров.')
 
 
+def get_proxy_url(connection):
+    if connection.use_environment:
+        return settings.TELEGRAM_PROXY_URL
+    return decrypt_secret(connection.proxy_url_encrypted)
+
+
 def get_configuration(connection):
     if connection.use_environment:
         token = settings.TELEGRAM_BOT_TOKEN
-        proxy = settings.TELEGRAM_PROXY_URL
         timeout = (settings.TELEGRAM_CONNECT_TIMEOUT, settings.TELEGRAM_READ_TIMEOUT)
     else:
         token = decrypt_secret(connection.telegram_token_encrypted)
-        proxy = decrypt_secret(connection.proxy_url_encrypted)
         timeout = (connection.connect_timeout, connection.read_timeout)
+    proxy = get_proxy_url(connection) if connection.proxy_enabled else ''
     if not token or not re.fullmatch(r'[A-Za-z0-9:_-]+', token):
         raise DeliveryConfigurationError('Не задан корректный токен Telegram-бота.')
     if any(not math.isfinite(value) or not 0 < value <= 30 for value in timeout):

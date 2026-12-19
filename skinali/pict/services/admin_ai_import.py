@@ -2,7 +2,6 @@ import base64
 import json
 import re
 from io import BytesIO
-from ipaddress import ip_address
 from time import perf_counter
 from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
@@ -13,6 +12,7 @@ from PIL import Image, ImageOps
 from leads.secrets import decrypt_secret
 from pict.models import PictAIModel, TagPict
 from pict.services.admin_json_import import IMPORT_EXAMPLES, REFERENCE_FIELDS
+from skinali.proxy_check import validate_public_https_url
 
 
 LOCAL_FIELDS = frozenset({'name', 'photo'})
@@ -75,19 +75,7 @@ def get_local_values(filename, settings):
 
 
 def validate_chat_api_url(url):
-    try:
-        parsed = urlsplit(url)
-        host = (parsed.hostname or '').rstrip('.').lower()
-        port = parsed.port
-    except ValueError as error:
-        raise ValidationError('Укажите корректный HTTPS-адрес API.') from error
-    try:
-        public_host = ip_address(host).is_global
-    except ValueError:
-        public_host = '.' in host and not host.endswith(('.localhost', '.local', '.internal'))
-    if (parsed.scheme != 'https' or not public_host or parsed.username is not None
-            or parsed.query or parsed.fragment or port == 0):
-        raise ValidationError('Укажите публичный HTTPS-адрес API без логина, пароля и параметров.')
+    validate_public_https_url(url, 'API')
 
 
 def _read_image(upload):
@@ -111,8 +99,8 @@ def _read_image(upload):
         raise AIImportError('Не удалось прочитать файл для анализа. Выберите исправное изображение.') from error
 
 
-def _proxy_address(settings):
-    if not settings.proxy_enabled or not settings.proxy_url:
+def get_proxy_address(settings):
+    if not settings.proxy_url:
         return ''
     if not settings.proxy_username:
         return settings.proxy_url
@@ -304,7 +292,7 @@ def generate_text(model, settings, context, schema, upload, *, diagnostics=None)
     if not key:
         raise ValidationError('Для выбранной модели не задан API-ключ.')
     address, headers, body = _provider_request(model, context, schema, mime_type, image, key)
-    proxy = _proxy_address(settings)
+    proxy = get_proxy_address(settings) if settings.proxy_enabled else ''
     started = perf_counter()
     try:
         with requests.Session() as session:

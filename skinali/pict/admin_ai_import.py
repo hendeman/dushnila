@@ -23,12 +23,14 @@ from pict.services.admin_ai_import import (
     extract_request_options,
     gemini_api_url,
     generate_text,
+    get_proxy_address,
     generation_fields,
     get_local_values,
     preview_request_body,
     validate_chat_api_url,
 )
 from pict.services.admin_json_import import IMPORT_LABELS
+from skinali.proxy_check import PROXY_CHECK_TIMEOUT, ProxyCheckError, check_proxy
 
 
 def _selected_ai_model_id(models, saved_id):
@@ -236,6 +238,17 @@ class PictAIImportAdminMixin(PictJsonImportAdminMixin):
                 return JsonResponse({'error': 'Выберите модель из списка.'}, status=400)
             PictAIImportSettings.objects.update_or_create(pk=settings.pk, defaults={'default_model': default_model})
             return JsonResponse({'default_model_id': default_model.pk})
+        if section == 'proxy_check':
+            url = request.POST.get('proxy_check_url', '').strip() or settings.DEFAULT_PROXY_CHECK_URL
+            try:
+                result = check_proxy(get_proxy_address(settings), url)
+            except ValidationError as error:
+                return JsonResponse({'error': error.messages[0]}, status=400)
+            except ProxyCheckError as error:
+                return JsonResponse({'working': False, 'error': str(error)})
+            if settings.proxy_check_url != url:
+                PictAIImportSettings.objects.filter(pk=settings.pk).update(proxy_check_url=url)
+            return JsonResponse({'working': True, 'proxy_check_url': url, **result})
         if section == 'proxy_enabled':
             enabled = request.POST.get('proxy_enabled') == '1'
             configured = PictAIImportSettings.objects.filter(pk=settings.pk).exclude(proxy_url='')
@@ -270,6 +283,8 @@ class PictAIImportAdminMixin(PictJsonImportAdminMixin):
             request, 'ai_import_settings', 'Настройка ИИ импорта',
             context_form=context_form, proxy_form=proxy_form,
             proxy_enabled=settings.proxy_enabled, proxy_address=proxy_form.saved_address,
+            proxy_check_url=settings.proxy_check_url, proxy_check_default=settings.DEFAULT_PROXY_CHECK_URL,
+            proxy_check_timeout=PROXY_CHECK_TIMEOUT,
             default_model_id=_selected_ai_model_id(ai_models, settings.default_model_id),
             ai_models=ai_models,
         )

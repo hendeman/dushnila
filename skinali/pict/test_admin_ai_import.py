@@ -205,6 +205,10 @@ class PictAIImportTests(TestCase):
         self.assertNotEqual(saved.proxy_password_encrypted, 'secret-proxy')
         settings_response = self.client.get(self.settings_url)
         self.assertContains(settings_response, '<code>192.0.2.10:8443</code>', html=True)
+        self.assertContains(settings_response, 'Проверить прокси')
+        self.assertContains(settings_response, 'name="proxy_check_url"')
+        self.assertContains(settings_response, 'value="https://httpbin.org/status/200"')
+        self.assertContains(settings_response, 'data-timeout="10"')
         self.assertNotContains(settings_response, 'http://192.0.2.10:8443')
         self.assertNotContains(settings_response, 'secret-proxy')
         preview = self.client.post(self.context_url, {'action': 'preview', 'context': 'Пиши кратко.'}).json()['context']
@@ -280,6 +284,8 @@ class PictAIImportTests(TestCase):
         default = self.client.get(self.settings_url)
         self.assertContains(default, 'Добавить прокси')
         self.assertContains(default, 'Использовать прокси')
+        self.assertNotContains(default, 'Проверить прокси')
+        self.assertNotContains(default, 'name="proxy_check_url"')
         response = self.client.post(self.settings_url, {'section': 'proxy_enabled', 'proxy_enabled': '1'})
         self.assertEqual(response.status_code, 400)
         for address in ('http://192.0.2.10:3128', 'proxy.example.com:3128', '192.0.2.10:65536'):
@@ -287,6 +293,92 @@ class PictAIImportTests(TestCase):
                 response = self.client.post(self.settings_url, {'section': 'proxy', 'proxy_address': address})
                 self.assertContains(response, 'Укажите IP-адрес и порт')
         self.assertFalse(PictAIImportSettings.objects.exists())
+
+    @patch('pict.services.admin_ai_import.requests.Session')
+    def test_proxy_check_uses_saved_credentials_while_disabled_and_remembers_successful_url(self, session_factory):
+        settings = PictAIImportSettings.objects.create(
+            proxy_url='http://192.0.2.10:3128', proxy_username='name@example.com',
+            proxy_password_encrypted=encrypt_secret('pa:ss'), context='Контекст модели',
+        )
+        session = session_factory.return_value.__enter__.return_value
+        response = session.get.return_value.__enter__.return_value
+        response.status_code = 200
+        url = 'https://check.example.com/health'
+        with patch('skinali.proxy_check.perf_counter', side_effect=[2, 2.375]):
+            result = self.client.post(self.settings_url, {
+                'section': 'proxy_check', 'proxy_check_url': url, 'proxy_address': '192.0.2.35:8888',
+            })
+        self.assertEqual(result.json(), {
+            'working': True, 'http_status': 200, 'elapsed_ms': 375, 'proxy_check_url': url,
+        })
+        self.assertFalse(session.trust_env)
+        session.get.assert_called_once_with(
+            url, proxies={'https': 'http://name%40example.com:pa%3Ass@192.0.2.10:3128'},
+            timeout=10, allow_redirects=False, stream=True,
+        )
+        session.post.assert_not_called()
+        settings.refresh_from_db()
+        self.assertFalse(settings.proxy_enabled)
+        self.assertEqual(settings.context, 'Контекст модели')
+        self.assertEqual(settings.proxy_check_url, url)
+        self.assertContains(self.client.get(self.settings_url), f'value="{url}"')
+        result = self.client.post(self.settings_url, {'section': 'proxy_check', 'proxy_check_url': ''})
+        self.assertEqual(session.get.call_args.args[0], 'https://httpbin.org/status/200')
+        self.assertEqual(result.json()['proxy_check_url'], PictAIImportSettings.DEFAULT_PROXY_CHECK_URL)
+
+    @patch('pict.services.admin_ai_import.requests.Session')
+    def test_proxy_check_requires_saved_proxy_public_https_url_permission_and_csrf(self, session_factory):
+        data = {'section': 'proxy_check', 'proxy_check_url': 'https://check.example.com/'}
+        self.assertEqual(self.client.post(self.settings_url, data).status_code, 400)
+        self.assertFalse(PictAIImportSettings.objects.exists())
+        PictAIImportSettings.objects.create(proxy_url='http://192.0.2.10:3128')
+        for invalid in (
+            'http://example.com/', 'https://localhost/', 'https://127.0.0.1/', 'https://[::1]/',
+            'https://192.168.10.1/test', 'https://test.local/', 'https://user:pass@example.com/',
+            'https://example.com/?key=secret', 'https://example.com/' + 'a' * 500,
+        ):
+            with self.subTest(url=invalid):
+                result = self.client.post(self.settings_url, {**data, 'proxy_check_url': invalid})
+                self.assertEqual(result.status_code, 400)
+                self.assertIn('error', result.json())
+        self.client.get(self.settings_url, data)
+        self.client.force_login(self.viewer)
+        self.assertEqual(self.client.post(self.settings_url, data).status_code, 403)
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(self.editor)
+        self.assertEqual(csrf_client.post(self.settings_url, data).status_code, 403)
+        session_factory.assert_not_called()
+
+    @patch('pict.services.admin_ai_import.requests.Session')
+    def test_proxy_check_failure_never_retries_directly_or_saves_a_failed_url(self, session_factory):
+        settings = PictAIImportSettings.objects.create(proxy_url='https://192.0.2.10:8443', proxy_enabled=True)
+        session = session_factory.return_value.__enter__.return_value
+        data = {'section': 'proxy_check', 'proxy_check_url': 'https://check.example.com/health'}
+        for failure, message in (
+            (204, 'HTTP 204'), (301, 'HTTP 301'), (407, 'логин и пароль'), (503, 'HTTP 503'),
+            (requests.Timeout('secret'), '10 секунд'),
+            (requests.exceptions.ProxyError('Tunnel connection failed: 407 secret'), 'логин и пароль'),
+            (requests.exceptions.ProxyError('secret'), 'Нет соединения с прокси'),
+            (requests.exceptions.SSLError('secret'), 'сертификат'),
+            (requests.ConnectionError('secret'), 'сервисом проверки'),
+        ):
+            with self.subTest(failure=failure):
+                session.get.reset_mock()
+                session.get.side_effect = failure if isinstance(failure, Exception) else None
+                session.get.return_value.__enter__.return_value.status_code = failure
+                result = self.client.post(self.settings_url, data).json()
+                self.assertFalse(result['working'])
+                self.assertIn(message, result['error'])
+                self.assertNotIn('secret', str(result))
+                session.get.assert_called_once()
+                self.assertEqual(session.get.call_args.kwargs['proxies'], {'https': settings.proxy_url})
+        session.get.side_effect = None
+        session.get.return_value.__enter__.return_value.status_code = 200
+        with patch('skinali.proxy_check.perf_counter', side_effect=[0, 10.1]):
+            self.assertFalse(self.client.post(self.settings_url, data).json()['working'])
+        settings.refresh_from_db()
+        self.assertTrue(settings.proxy_enabled)
+        self.assertEqual(settings.proxy_check_url, PictAIImportSettings.DEFAULT_PROXY_CHECK_URL)
 
     @patch('pict.services.admin_ai_import.requests.Session')
     def test_gemini_prepares_only_enabled_values_and_keeps_number_from_filename(self, session_factory):

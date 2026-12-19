@@ -11,10 +11,11 @@
 | `/<DJANGO_ADMIN_PATH>/` | Django Admin; локальное значение по умолчанию — `/admin/` |
 | `/<DJANGO_ADMIN_PATH>/pict/pict/import-settings/` | GET/POST общих настроек импорта JSON, имя `admin:pict_pict_import_settings` |
 | `/<DJANGO_ADMIN_PATH>/pict/pict/prepare-import/` | POST с JSON и CSRF для подготовки автозаполнения без сохранения карточки, имя `admin:pict_pict_prepare_import` |
-| `/<DJANGO_ADMIN_PATH>/pict/pict/ai-import/` | GET/POST настроек ИИ импорта, включая POST выбора модели по умолчанию с JSON-ответом, имя `admin:pict_pict_ai_import` |
+| `/<DJANGO_ADMIN_PATH>/pict/pict/ai-import/` | GET/POST настроек ИИ-импорта. Выбор модели по умолчанию, переключение прокси и проверка прокси (`section=proxy_check`, `proxy_check_url`) принимают POST и возвращают JSON. Имя `admin:pict_pict_ai_import` |
 | `/<DJANGO_ADMIN_PATH>/pict/pict/ai-import/model/` | Подмаршруты `add/`, `<model_id>/change/` и `<model_id>/delete/` для управления подключениями |
 | `/<DJANGO_ADMIN_PATH>/pict/pict/ai-import/context/` | GET общего контекста или списка полей для повторной генерации при `?fields=1`, POST предпросмотра или сохранения, имя `admin:pict_pict_ai_context` |
 | `/<DJANGO_ADMIN_PATH>/pict/pict/ai-import/generate/` | POST с фото для ИИ-импорта, повторной генерации с параметрами `fields` или теста с диагностикой при `test=1`, имя `admin:pict_pict_ai_generate` |
+| `/<DJANGO_ADMIN_PATH>/leads/leadconnection/<object_id>/proxy-check/` | POST проверки сохранённого прокси Telegram с `proxy_check_url` и JSON-ответом. Доступен суперпользователю. Имя `admin:leads_leadconnection_proxy_check` |
 | `/robots.txt` | Текстовые правила обхода, очистка рекламных параметров для Яндекса и абсолютная ссылка на XML-карту |
 | `/sitemap.xml` | XML-карта постоянных страниц, опубликованных изображений и статей, непустых категорий и непустых тегов |
 | `/quiz/` | маршруты POST-обработчика из `quiz.urls` |

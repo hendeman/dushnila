@@ -137,8 +137,7 @@
     element('test-output').hidden = !info && !result.raw;
   }
 
-  function initializeSettings(panel) {
-    initializeDefaultModel(element('default-model-form'));
+  function initializeProxySettings() {
     const proxyDialog = element('proxy-dialog');
     const proxyForm = element('proxy-toggle');
     const proxyEnabled = proxyForm.elements.proxy_enabled;
@@ -164,7 +163,11 @@
         proxyEnabled.disabled = false;
       }
     });
+  }
 
+  function initializeSettings(panel) {
+    initializeDefaultModel(element('default-model-form'));
+    initializeProxySettings();
     const contextForm = element('context-settings');
     watchTextareaHeight(contextForm.elements.context);
     const preview = element('context-preview');

@@ -1,4 +1,34 @@
 {% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'sitecontent/css/admin-proxy.css' %}">
+{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+{% if proxy_check_action %}<script defer src="{% static 'sitecontent/js/admin-proxy-check.js' %}"></script>{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if proxy_check_action %}
+<form id="admin-proxy-check-form" method="post" action="{{ proxy_check_action }}" data-edit-button="lead-proxy-edit">
+    {% csrf_token %}
+</form>
+{% endif %}
+{{ block.super }}
+{% endblock %}
+
+{% block field_sets %}
+{% for fieldset in adminform %}
+  {% if 'lead-proxy' in fieldset.classes %}
+    {% include "admin/leads/leadconnection/proxy.html" with form=adminform.form %}
+  {% else %}
+    {% include "admin/includes/fieldset.html" with heading_level=2 prefix="fieldset" id_prefix=0 id_suffix=forloop.counter0 %}
+  {% endif %}
+{% endfor %}
+{% endblock %}
 
 {% block submit_buttons_bottom %}
 {{ block.super }}

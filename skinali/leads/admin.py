@@ -1,6 +1,10 @@
+from urllib.parse import urlsplit
+
+from django.conf import settings
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Count, Max, Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import path, reverse
 from django.utils import timezone
@@ -10,11 +14,21 @@ from django.views.decorators.http import require_POST
 
 from pict.admin import AdminImagePreviewMixin
 from skinali.admin_mixins import SingletonAdminMixin, SuperuserAdminMixin
+from skinali.proxy_check import DEFAULT_PROXY_CHECK_URL, PROXY_CHECK_TIMEOUT, ProxyCheckError, check_proxy
 
 from .forms import LeadConnectionForm, LeadSubmissionSettingsForm
 from .models import BlockedLeadIP, ContactRequest, ContactRequestDelivery, LeadConnection, LeadSubmissionSettings
+from .secrets import decrypt_secret
 from .services.contact_delivery import enqueue_connection_test, enqueue_contact_request, retry_failed_deliveries
 from .services.delivery_errors import DeliveryConfigurationError
+from .services.telegram_delivery import get_proxy_url, validate_proxy_url
+
+
+def proxy_display_address(url):
+    validate_proxy_url(url)
+    if not url:
+        return ''
+    return urlsplit(url).netloc.rsplit('@', 1)[-1]
 
 
 class ContactRequestDeliveryInline(admin.TabularInline):
@@ -324,7 +338,11 @@ class LeadConnectionAdmin(SuperuserAdminMixin, admin.ModelAdmin):
             ('Получатели и правила', {'fields': ('recipients', 'all_request_types', 'request_types')}),
         ]
         if obj is None or obj.provider == LeadConnection.Provider.TELEGRAM:
-            fieldsets.append(('Telegram', {'fields': ('use_environment', 'telegram_token', 'proxy_url', 'clear_proxy'), 'classes': ('lead-telegram',)}))
+            fieldsets.append(('Telegram', {'fields': ('use_environment', 'telegram_token'), 'classes': ('lead-telegram',)}))
+            fieldsets.append(('Прокси для вызовов API', {
+                'fields': ('proxy_enabled', 'proxy_url', 'proxy_username', 'proxy_password', 'clear_proxy'),
+                'classes': ('lead-telegram', 'lead-proxy'),
+            }))
         if obj is None or obj.provider == LeadConnection.Provider.EMAIL:
             fieldsets.append(('Email', {'fields': ('smtp_host', 'smtp_port', 'smtp_security', 'smtp_username', 'smtp_password', 'clear_smtp_password', 'from_email', 'from_name'), 'classes': ('lead-email',)}))
         fieldsets.extend([
@@ -332,6 +350,61 @@ class LeadConnectionAdmin(SuperuserAdminMixin, admin.ModelAdmin):
             ('Проверка и состояние', {'fields': ('connection_status', 'delivery_summary', 'last_test_result', 'updated_at')}),
         ])
         return fieldsets
+
+    def get_urls(self):
+        return [
+            path(
+                '<int:object_id>/proxy-check/', self.admin_site.admin_view(self.proxy_check_view),
+                name='leads_leadconnection_proxy_check',
+            ),
+        ] + super().get_urls()
+
+    @method_decorator(require_POST)
+    def proxy_check_view(self, request, object_id):
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        connection = get_object_or_404(LeadConnection, pk=object_id, provider=LeadConnection.Provider.TELEGRAM)
+        url = request.POST.get('proxy_check_url', '').strip() or DEFAULT_PROXY_CHECK_URL
+        try:
+            proxy = get_proxy_url(connection)
+            validate_proxy_url(proxy)
+            result = check_proxy(proxy, url)
+        except ValidationError as error:
+            return JsonResponse({'error': error.messages[0]}, status=400)
+        except ProxyCheckError as error:
+            return JsonResponse({'working': False, 'error': str(error)})
+        if connection.proxy_check_url != url:
+            updated = LeadConnection.objects.filter(
+                pk=connection.pk, use_environment=connection.use_environment,
+                proxy_url_encrypted=connection.proxy_url_encrypted,
+            ).update(proxy_check_url=url)
+            if not updated:
+                return JsonResponse({'error': 'Настройки прокси изменились. Обновите страницу.'}, status=409)
+        return JsonResponse({'working': True, 'proxy_check_url': url, **result})
+
+    def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
+        if obj is None or obj.provider == LeadConnection.Provider.TELEGRAM:
+            saved = LeadConnection.objects.filter(pk=obj.pk).first() if obj and request.method == 'POST' else obj
+            context.update(
+                proxy_check_default=DEFAULT_PROXY_CHECK_URL, proxy_check_timeout=PROXY_CHECK_TIMEOUT,
+                proxy_check_url=saved.proxy_check_url if saved else DEFAULT_PROXY_CHECK_URL,
+                proxy_saved_environment=saved.use_environment if saved else False,
+            )
+            try:
+                context['proxy_environment_address'] = proxy_display_address(settings.TELEGRAM_PROXY_URL)
+            except ValidationError:
+                pass
+            if saved:
+                try:
+                    context['proxy_local_address'] = proxy_display_address(decrypt_secret(saved.proxy_url_encrypted))
+                    address = context.get('proxy_environment_address' if saved.use_environment else 'proxy_local_address')
+                    if address:
+                        context['proxy_check_action'] = reverse(
+                            'admin:leads_leadconnection_proxy_check', args=[saved.pk], current_app=self.admin_site.name,
+                        )
+                except ValidationError as error:
+                    context['proxy_address_error'] = error.messages[0]
+        return super().render_change_form(request, context, add, change, form_url, obj)
 
     def has_delete_permission(self, request, obj=None):
         return self.has_module_permission(request) and (obj is None or not obj.deliveries.exists())

@@ -8,9 +8,13 @@ const source = fs.readFileSync(
   path.resolve(__dirname, '../../skinali/pict/static/skinali/js/admin-ai-import.js'), 'utf8',
 );
 
+const proxySource = fs.readFileSync(
+  path.resolve(__dirname, '../../skinali/sitecontent/static/sitecontent/js/admin-proxy-check.js'), 'utf8',
+);
+
 function openEditor({
   settings = false, modelSettings = false, importAvailable = true, modelsAvailable = true, savedContext = '',
-  applyAI,
+  applyAI, proxyConfigured = true,
 } = {}) {
   const elements = new Map();
   function get(id) {
@@ -80,6 +84,13 @@ function openEditor({
   defaultForm.action = '/settings/';
   defaultForm.querySelectorAll = () => defaultRadios;
   const proxyForm = get('pict-ai-proxy-toggle');
+  const checkForm = get('admin-proxy-check-form');
+  const checkUrl = get('admin-proxy-check-url');
+  checkForm.action = '/settings/';
+  checkForm.dataset.editButton = 'pict-ai-edit-proxy';
+  get('admin-proxy-check').dataset.timeout = '10';
+  checkUrl.placeholder = 'https://httpbin.org/status/200';
+  checkUrl.value = checkUrl.placeholder;
   const proxyEnabled = get('proxy-enabled');
   proxyForm.action = '/settings/';
   proxyForm.elements = {proxy_enabled: proxyEnabled};
@@ -126,6 +137,9 @@ function openEditor({
         if (proxyEnabled.checked && !proxyEnabled.disabled) {
           this.set('proxy_enabled', '1');
         }
+      } else if (form === checkForm) {
+        this.set('section', 'proxy_check');
+        this.set('proxy_check_url', checkUrl.value);
       } else if (form === defaultForm) {
         this.set('section', 'default_model');
         const selected = defaultRadios.find((radio) => radio.checked && !radio.disabled);
@@ -139,12 +153,14 @@ function openEditor({
   }
   const responses = [];
   const applied = [];
-  vm.runInNewContext(source, {
+  const timers = new Map();
+  vm.runInNewContext(source + '\n' + proxySource, {
     document: {createElement: (tag) => get(Symbol(tag)), getElementById: (id) => {
       if ((id === 'pict-ai-import' && (settings || modelSettings)) ||
           (id === 'pict-ai-settings' && !settings) ||
           (id === 'pict-ai-model-settings' && !modelSettings) ||
-          (id === 'pict-ai-model' && !modelsAvailable)) {
+          (id === 'pict-ai-model' && !modelsAvailable) ||
+          (id === 'admin-proxy-check-form' && (!settings || !proxyConfigured))) {
         return null;
       }
       return get(id);
@@ -154,11 +170,13 @@ function openEditor({
       pictApplyImportProposal: importAvailable ? (proposal) => applied.push(proposal) : undefined,
       pictApplyAIProposal: applyAI,
     },
-    fetch: (url, options) => new Promise((resolve) => responses.push({url, options, resolve})),
+    fetch: (url, options) => new Promise((resolve, reject) => responses.push({url, options, resolve, reject})),
+    setTimeout(callback, delay) { timers.set(callback, delay); return callback; },
+    clearTimeout(callback) { timers.delete(callback); },
     FormData: TestFormData,
     AbortController,
   });
-  return {get, responses, applied};
+  return {get, responses, applied, timers};
 }
 
 const photo = {name: '00887_flowers.jpg'};
@@ -436,6 +454,68 @@ test('proxy dialog opens and the checkbox persists its state without reloading s
   assert.equal(proxyEnabled.disabled, false);
   assert.equal(proxyEnabled.checked, true);
   assert.equal(editor.get('pict-ai-proxy-status').textContent, 'Прокси включён.');
+});
+
+test('proxy check submits only its own URL, shows timing and clears the result after editing', async () => {
+  const {get, responses, timers} = openEditor({settings: true});
+  const check = () => get('admin-proxy-check-form').fire('submit', {preventDefault() {}});
+  const input = get('admin-proxy-check-url');
+  const status = get('admin-proxy-check-status');
+  const button = get('admin-check-proxy');
+  input.value = 'https://check.example.com/ready';
+  const pending = check();
+  await check();
+  assert.equal(responses.length, 1);
+  const [call] = responses;
+  assert.equal(call.url, '/settings/');
+  assert.equal(call.options.method, 'POST');
+  assert.deepEqual([...call.options.body], [['section', 'proxy_check'], ['proxy_check_url', input.value]]);
+  assert.equal(status.dataset.state, 'pending');
+  assert.equal(button.disabled, true);
+  assert.equal(input.readOnly, true);
+  assert.equal(get('pict-ai-edit-proxy').disabled, true);
+  respond(call, {working: true, http_status: 200, elapsed_ms: 375, proxy_check_url: input.value});
+  await pending;
+  assert.equal(status.textContent, 'Прокси работает · HTTP 200 · 0,375 с');
+  assert.equal(status.dataset.state, 'success');
+  assert.equal(button.disabled, false);
+  assert.equal(input.readOnly, false);
+  assert.equal(get('pict-ai-edit-proxy').disabled, false);
+  assert.equal(timers.size, 0);
+  input.value = '';
+  input.fire('input');
+  assert.equal(status.hidden, true);
+  const retry = check();
+  assert.equal(responses[1].options.body.get('proxy_check_url'), input.placeholder);
+  respond(responses[1], {working: false, error: 'Сервис проверки вернул HTTP 503.'});
+  await retry;
+  assert.match(status.textContent, /Проверка не пройдена.*HTTP 503/);
+  assert.equal(status.dataset.state, 'error');
+});
+
+test('proxy check aborts after ten seconds and can be retried after validation or network failure', async () => {
+  const {get, responses, timers} = openEditor({settings: true});
+  const check = () => get('admin-proxy-check-form').fire('submit', {preventDefault() {}});
+  const status = get('admin-proxy-check-status');
+  const pending = check();
+  const [[abort, delay]] = timers;
+  assert.equal(delay, 10000);
+  abort();
+  assert.equal(responses[0].options.signal.aborted, true);
+  responses[0].reject(new Error('AbortError'));
+  await pending;
+  assert.match(status.textContent, /10 секунд/);
+  assert.equal(status.dataset.state, 'error');
+  assert.equal(get('admin-check-proxy').disabled, false);
+  const retry = check();
+  responses[1].resolve({ok: false, json: async () => ({error: 'Укажите HTTPS-адрес.'})});
+  await retry;
+  assert.match(status.textContent, /Укажите HTTPS-адрес/);
+  assert.equal(timers.size, 0);
+  const empty = openEditor({settings: true, proxyConfigured: false});
+  empty.get('pict-ai-edit-proxy').fire('click');
+  assert.equal(empty.get('pict-ai-proxy-dialog').open, true);
+  assert.equal(empty.responses.length, 0);
 });
 
 test('selecting a default model saves immediately and restores the last choice on failure', async () => {

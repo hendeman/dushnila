@@ -395,11 +395,13 @@ class PictImportSettings(models.Model):
 
 class PictAIImportSettings(models.Model):
     CODE = 'catalog'
+    DEFAULT_PROXY_CHECK_URL = 'https://httpbin.org/status/200'
 
     code = models.CharField(max_length=20, primary_key=True, default=CODE, editable=False)
     context = models.TextField(blank=True, default='')
     default_model = models.ForeignKey('PictAIModel', null=True, blank=True, on_delete=models.SET_NULL)
     proxy_url = models.URLField(max_length=500, blank=True, default='')
+    proxy_check_url = models.URLField(max_length=500, default=DEFAULT_PROXY_CHECK_URL)
     proxy_enabled = models.BooleanField(default=False)
     proxy_username = models.CharField(max_length=255, blank=True, default='')
     proxy_password_encrypted = models.TextField(blank=True, default='', editable=False)

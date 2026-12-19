@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, validate_email
 from django.db import models
 from django.utils import timezone
+from skinali.proxy_check import DEFAULT_PROXY_CHECK_URL
 
 
 class ContactRequest(models.Model):
@@ -230,6 +231,8 @@ class LeadConnection(models.Model):
     use_environment = models.BooleanField('Использовать настройки Telegram из окружения', default=False)
     telegram_token_encrypted = models.TextField(blank=True, editable=False)
     proxy_url_encrypted = models.TextField(blank=True, editable=False)
+    proxy_enabled = models.BooleanField('Использовать прокси', default=False)
+    proxy_check_url = models.URLField(max_length=500, default=DEFAULT_PROXY_CHECK_URL, editable=False)
     smtp_host = models.CharField('SMTP-сервер', max_length=253, blank=True)
     smtp_port = models.PositiveIntegerField('Порт', default=587, validators=[MinValueValidator(1), MaxValueValidator(65535)])
     smtp_security = models.CharField('Защита соединения', max_length=20, choices=EmailSecurity.choices, default=EmailSecurity.STARTTLS)

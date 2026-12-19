@@ -19,6 +19,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from pict.forms import CONTACT_FORM_TOKEN_SALT
+from pict.models import PictAIImportSettings
 
 from .forms import LeadConnectionForm
 from .models import BlockedLeadIP, ContactRequest, ContactRequestDelivery, LeadConnection, LeadSubmissionSettings
@@ -30,6 +31,7 @@ from .services.contact_delivery import (
 )
 from .services.delivery_messages import format_contact_request_message
 from .services.email_delivery import create_backend
+from .services.telegram_delivery import get_configuration
 
 
 TEST_ENCRYPTION_KEY = Fernet.generate_key().decode('ascii')
@@ -483,6 +485,79 @@ class LeadConnectionAdminTests(TestCase):
         editor = self.client.get(response.url)
         self.assertContains(editor, 'Ожидает отправки')
         self.assertNotContains(editor, 'admin-token')
+
+    @patch('skinali.proxy_check.requests.Session')
+    def test_admin_adds_and_checks_a_telegram_proxy_independently_of_ai_import(self, session_factory):
+        self.client.force_login(self.owner)
+        add_url = reverse('admin:leads_leadconnection_add')
+        add_page = self.client.get(add_url)
+        self.assertContains(add_page, 'Добавить прокси')
+        self.assertContains(add_page, 'Сохраните подключение, чтобы проверить прокси.')
+        self.assertNotContains(add_page, 'Проверить прокси')
+        data = {
+            'name': 'Прокси заявок', 'provider': 'telegram', 'all_request_types': 'on',
+            'telegram_token': '123:admin-token', 'proxy_url': '192.0.2.31:3128',
+            'proxy_username': 'proxy-user', 'proxy_password': 'secret:proxy',
+            'smtp_port': '587', 'smtp_security': 'starttls', 'connect_timeout': '3', 'read_timeout': '5',
+            '_continue': '1',
+        }
+        added = self.client.post(add_url, data)
+        connection = LeadConnection.objects.get(name='Прокси заявок')
+        change_url = reverse('admin:leads_leadconnection_change', args=[connection.pk])
+        self.assertRedirects(added, change_url)
+        self.assertEqual(get_configuration(connection)['proxy_url'], '')
+        saved_proxy = 'http://proxy-user:secret%3Aproxy@192.0.2.31:3128'
+        self.assertEqual(decrypt_secret(connection.proxy_url_encrypted), saved_proxy)
+        page = self.client.get(change_url)
+        self.assertContains(page, 'data-local-address="192.0.2.31:3128"')
+        self.assertContains(page, 'Проверить прокси')
+        self.assertNotContains(page, 'secret:proxy')
+        self.assertNotContains(page, 'proxy-user')
+
+        ai = PictAIImportSettings.objects.create(
+            proxy_url='http://192.0.2.32:3128', proxy_check_url='https://ai.example.com/health',
+        )
+        other = LeadConnection.objects.create(name='Другое подключение', provider='telegram')
+        check_url = reverse('admin:leads_leadconnection_proxy_check', args=[connection.pk])
+        form_data = {'proxy_check_url': 'https://leads.example.com/health'}
+        session = session_factory.return_value.__enter__.return_value
+        response = session.get.return_value.__enter__.return_value
+        response.status_code = 200
+        self.assertEqual(self.client.get(check_url).status_code, 405)
+        self.assertEqual(self.client.post(check_url, form_data).json()['http_status'], 200)
+        session.get.assert_called_once_with(
+            form_data['proxy_check_url'], proxies={'https': saved_proxy},
+            timeout=10, allow_redirects=False, stream=True,
+        )
+        self.assertFalse(session.trust_env)
+        connection.refresh_from_db()
+        ai.refresh_from_db()
+        other.refresh_from_db()
+        self.assertEqual(connection.proxy_check_url, form_data['proxy_check_url'])
+        self.assertFalse(connection.proxy_enabled)
+        self.assertEqual(ai.proxy_check_url, 'https://ai.example.com/health')
+        self.assertNotEqual(other.proxy_check_url, connection.proxy_check_url)
+        self.assertFalse(ContactRequestDelivery.objects.exists())
+
+        response.status_code = 503
+        result = self.client.post(check_url, {'proxy_check_url': 'https://other.example.com/'}).json()
+        self.assertFalse(result['working'])
+        self.assertIn('HTTP 503', result['error'])
+        connection.refresh_from_db()
+        self.assertEqual(connection.proxy_check_url, form_data['proxy_check_url'])
+
+        for field in ('telegram_token', 'proxy_url', 'proxy_username', 'proxy_password', 'provider'):
+            data.pop(field)
+        self.assertRedirects(self.client.post(change_url, {**data, 'proxy_enabled': 'on'}), change_url)
+        connection.refresh_from_db()
+        self.assertEqual(get_configuration(connection)['proxy_url'], saved_proxy)
+        self.assertEqual(connection.proxy_check_url, form_data['proxy_check_url'])
+
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.post(check_url, form_data).status_code, 403)
+        csrf = Client(enforce_csrf_checks=True)
+        csrf.force_login(self.owner)
+        self.assertEqual(csrf.post(check_url, form_data).status_code, 403)
 
 
 class LeadSubmissionAdminTests(TestCase):

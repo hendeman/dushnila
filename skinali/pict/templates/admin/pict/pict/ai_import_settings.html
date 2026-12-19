@@ -1,6 +1,11 @@
 {% extends "admin/pict/pict/ai_import_base.html" %}
 {% load static %}
 
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'sitecontent/css/admin-proxy.css' %}">
+{% endblock %}
+
 {% block content %}
   <div id="pict-ai-settings"
        data-context-url="{% url 'admin:pict_pict_ai_context' %}"
@@ -74,9 +79,9 @@
 
     <section class="module">
       <h2>Прокси для вызовов API</h2>
-      <div class="pict-ai-fields">
-        <div class="pict-ai-actions">
-          <form method="post" action="{{ ai_settings_url }}" id="pict-ai-proxy-toggle">
+      <div class="admin-proxy">
+        <div class="admin-proxy-row">
+          <form method="post" action="{{ ai_settings_url }}" class="admin-proxy-toggle" id="pict-ai-proxy-toggle">
             {% csrf_token %}
             <input type="hidden" name="section" value="proxy_enabled">
             <label>
@@ -85,15 +90,21 @@
                      {% if not proxy_address %}disabled{% endif %}>
               Использовать прокси
             </label>
+            {% if proxy_address %}<code>{{ proxy_address }}</code>{% endif %}
           </form>
-          <button type="button" class="button" id="pict-ai-edit-proxy">
+          <button type="button" class="button{% if proxy_address %} admin-proxy-edit{% endif %}"
+                  id="pict-ai-edit-proxy">
             {% if proxy_address %}Изменить прокси{% else %}Добавить прокси{% endif %}
           </button>
-          {% if proxy_address %}
-            <code>{{ proxy_address }}</code>
-          {% endif %}
         </div>
         <p id="pict-ai-proxy-status" role="status" hidden></p>
+        {% if proxy_address %}
+          <form method="post" action="{{ ai_settings_url }}" id="admin-proxy-check-form" data-edit-button="pict-ai-edit-proxy">
+            {% csrf_token %}
+            <input type="hidden" name="section" value="proxy_check">
+            {% include "admin/includes/proxy_check.html" %}
+          </form>
+        {% endif %}
       </div>
     </section>
 
@@ -154,5 +165,6 @@
       </div>
     </dialog>
   </div>
-  <script defer src="{% static 'skinali/js/admin-ai-import.js' %}?v=2"></script>
+  <script defer src="{% static 'sitecontent/js/admin-proxy-check.js' %}"></script>
+  <script defer src="{% static 'skinali/js/admin-ai-import.js' %}?v=6"></script>
 {% endblock %}
