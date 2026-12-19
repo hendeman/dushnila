@@ -692,8 +692,9 @@ body.site-quiz-is-open {
 .site-quiz-contact-field label {
 	display: block;
 	margin-bottom: 7px;
+	color: #666b64;
 	font-size: 14px;
-	font-weight: 700;
+	font-weight: 400;
 }
 
 .site-quiz-contact-field .site-quiz-errors {

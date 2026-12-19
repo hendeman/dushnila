@@ -45,14 +45,15 @@
     function positionHint(hint) {
         const text = hint.querySelector('.price-hint__text');
         const card = hint.closest('.price-card').getBoundingClientRect();
-        const anchorLeft = hint.getBoundingClientRect().left;
+        const anchor = hint.getBoundingClientRect();
         const inset = 8;
         const leftLimit = Math.max(inset, card.left + inset);
         const rightLimit = Math.min(document.documentElement.clientWidth, card.right) - inset;
         text.style.maxWidth = `${Math.max(0, rightLimit - leftLimit)}px`;
         const width = text.getBoundingClientRect().width;
-        const left = Math.max(leftLimit, Math.min(anchorLeft, rightLimit - width));
-        text.style.left = `${left - anchorLeft}px`;
+        const centered = anchor.left + (anchor.width - width) / 2;
+        const left = Math.max(leftLimit, Math.min(centered, rightLimit - width));
+        text.style.left = `${left - anchor.left}px`;
     }
 
     function revealSelectPicker(event) {
@@ -337,6 +338,22 @@
     });
     form.querySelectorAll('.price-hint').forEach((hint) => {
         hint.addEventListener('toggle', () => { if (hint.open) positionHint(hint); });
+        hint.addEventListener('pointerenter', (event) => {
+            if (event.pointerType === 'mouse') hint.open = true;
+        });
+        hint.addEventListener('pointerleave', (event) => {
+            if (event.pointerType === 'mouse') hint.open = false;
+        });
+        hint.querySelector('summary').addEventListener('click', (event) => {
+            const mouseClick = event.pointerType === 'mouse'
+                || (!event.pointerType && event.detail > 0 && window.matchMedia('(hover: hover)').matches);
+            if (mouseClick) event.preventDefault();
+        });
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        const hint = form.querySelector('.price-hint[open]');
+        if (hint) hint.open = false;
     });
     form.querySelectorAll('.price-select > select').forEach((select) => {
         select.addEventListener('click', revealSelectPicker);

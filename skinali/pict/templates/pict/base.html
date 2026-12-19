@@ -10,12 +10,12 @@
 	{% if meta_robots %}<meta name="robots" content="{{ meta_robots }}">{% endif %}
 	{% block structured_data %}{% endblock %}
 	<meta name="csrf-token" content="{{ csrf_token }}">
-    <link type="text/css" href="{% static 'skinali/css/styles.css' %}?rev=52" rel="stylesheet" />
+    <link type="text/css" href="{% static 'skinali/css/styles.css' %}?rev=56" rel="stylesheet" />
 	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 	<link rel="shortcut icon" href="{% static 'skinali/images/logo.ico' %}" type="image/x-icon"/>
     <link type="text/css" href="{% static 'skinali/css/fancybox.css' %}" rel="stylesheet" />
     {% block extra_css %}{% endblock %}
-    {% if site_quiz %}<link type="text/css" href="{% static 'quiz/css/quiz.css' %}?rev=2" rel="stylesheet" />{% endif %}
+    {% if site_quiz %}<link type="text/css" href="{% static 'quiz/css/quiz.css' %}?rev=4" rel="stylesheet" />{% endif %}
 <!--    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.css"/>-->
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
     {% block extra_head %}{% endblock %}

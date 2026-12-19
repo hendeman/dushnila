@@ -49,10 +49,24 @@
         {% if pending_favorites_token %}
           {% include 'pict/includes/favorites_import_form.html' with token=pending_favorites_token automatic=False %}
         {% endif %}
-        <form method="post" action="{% url 'favorites_clear' %}">
-          {% csrf_token %}
-          <button type="submit" class="favorites-clear__submit is-active" data-favorites-clear{% if not favorites_count %} disabled{% endif %}>Очистить избранное</button>
-        </form>
+        <button type="button" class="favorites-clear__submit is-active" aria-haspopup="dialog"
+                aria-controls="favorites-clear-dialog" data-favorites-clear{% if not favorites_count %} disabled{% endif %}>Очистить избранное</button>
+        <dialog class="contact-dialog favorites-clear-dialog" id="favorites-clear-dialog"
+                aria-labelledby="favorites-clear-title">
+          <form class="contact-dialog__panel" method="post" action="{% url 'favorites_clear' %}">
+            {% csrf_token %}
+            <h2 id="favorites-clear-title">Очистить избранное?</h2>
+            <div class="favorites-clear-dialog__actions">
+              <button type="submit" formmethod="dialog" class="contact-form__submit favorites-clear-dialog__cancel" autofocus>Отмена</button>
+              <button type="submit" class="contact-form__submit">Очистить</button>
+            </div>
+          </form>
+        </dialog>
+        <script>
+          document.querySelector('[data-favorites-clear]').addEventListener('click', () => {
+            document.getElementById('favorites-clear-dialog').showModal();
+          });
+        </script>
       </div>
     </div>
   {% endif %}

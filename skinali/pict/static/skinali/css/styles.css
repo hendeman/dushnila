@@ -1416,9 +1416,9 @@ ul.mainmenu li > [aria-current="page"],
 .contact-form__field label {
 	display: block;
 	margin-bottom: 8px;
-	color: #1f231f;
+	color: #666b64;
 	font-size: 14px;
-	font-weight: 650;
+	font-weight: 400;
 }
 
 .contact-form__field input,
@@ -2863,7 +2863,7 @@ background-color: coral;
 	border-radius: 50%;
     position: relative;
 	isolation: isolate;
-	transition: transform .16s;
+	transition: transform .176s;
 }
 
 .list-pages-color ul .color-option::before {
@@ -3010,11 +3010,19 @@ background-color: coral;
 	transition: opacity .16s;
 }
 
-.list-pages-color .color-option:hover .color-option__add-mark,
-.list-pages-color .color-option:focus-within .color-option__add-mark,
-.list-pages-color .color-option--selected:hover .color-option__action-icon,
-.list-pages-color .color-option--selected:focus-within .color-option__action-icon {
+.color-option__link:focus-visible .color-option__add-mark,
+.color-option__link:focus-visible .color-option__action-icon {
 	opacity: 1;
+}
+
+@media (hover: hover) {
+	.color-option--selected:hover .color-option__action-icon {
+		opacity: 1;
+	}
+
+	.color-option:hover .color-option__add-mark {
+		visibility: hidden;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4121,6 +4129,33 @@ background-color: coral;
 
 .favorites-clear__submit:focus-visible {
 	text-decoration-thickness: 2px;
+}
+
+.favorites-clear-dialog .contact-dialog__panel h2 {
+	margin: 0 0 24px;
+	font-size: clamp(24px, 4vw, 30px);
+}
+
+.favorites-clear-dialog__actions {
+	display: flex;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+
+.favorites-clear-dialog__actions .contact-form__submit {
+	min-width: 0;
+}
+
+.favorites-clear-dialog__actions .favorites-clear-dialog__cancel {
+	border: 1px solid #6f8a68;
+	color: #526b4c;
+	background: transparent;
+}
+
+.favorites-clear-dialog__actions .favorites-clear-dialog__cancel:hover,
+.favorites-clear-dialog__actions .favorites-clear-dialog__cancel:focus-visible {
+	background: #e7eee2;
 }
 
 .favorites-share {
