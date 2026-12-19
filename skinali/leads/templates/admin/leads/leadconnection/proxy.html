@@ -1,0 +1,42 @@
+<section class="module lead-telegram" id="lead-proxy"
+         data-local-address="{{ proxy_local_address|default:'' }}"
+         data-environment-address="{{ proxy_environment_address|default:'' }}"
+         data-saved-environment="{{ proxy_saved_environment|yesno:'true,false' }}">
+  <h2>Прокси для вызовов API</h2>
+  <div class="admin-proxy">
+    {{ form.proxy_enabled.errors }}
+    <div class="admin-proxy-row">
+      <div class="admin-proxy-toggle">
+        <label for="{{ form.proxy_enabled.id_for_label }}">{{ form.proxy_enabled }} Использовать прокси</label>
+        <code id="lead-proxy-address" hidden></code>
+      </div>
+      <button type="button" class="button admin-proxy-edit" id="lead-proxy-edit" aria-haspopup="dialog">
+        {% if proxy_local_address %}Изменить прокси{% else %}Добавить прокси{% endif %}
+      </button>
+    </div>
+    {% if proxy_address_error %}<p class="errornote">{{ proxy_address_error }}</p>{% endif %}
+    <p class="help" id="lead-proxy-environment" hidden>Адрес прокси берётся из настроек Telegram в окружении.</p>
+    {% if proxy_check_action %}
+      {% include "admin/includes/proxy_check.html" %}
+    {% endif %}
+    <p class="help" id="lead-proxy-save" {% if proxy_check_action %}hidden{% endif %}>
+      Сохраните подключение, чтобы проверить прокси.
+    </p>
+  </div>
+</section>
+<dialog class="admin-proxy-dialog" id="lead-proxy-dialog" aria-labelledby="lead-proxy-title"
+        data-has-errors="{% if form.proxy_url.errors or form.proxy_username.errors or form.proxy_password.errors or form.clear_proxy.errors %}true{% else %}false{% endif %}">
+  <h2 id="lead-proxy-title">{% if proxy_local_address %}Изменить прокси{% else %}Добавить прокси{% endif %}</h2>
+  <div class="admin-proxy-dialog-fields">
+    {{ form.proxy_url.as_field_group }}
+    {{ form.proxy_username.as_field_group }}
+    {{ form.proxy_password.as_field_group }}
+    {% if proxy_local_address %}
+      <div>{{ form.clear_proxy.errors }}<label for="{{ form.clear_proxy.id_for_label }}">{{ form.clear_proxy }} Удалить сохранённый прокси</label></div>
+    {% endif %}
+  </div>
+  <div class="admin-proxy-dialog-actions">
+    <button type="button" class="button default" id="lead-proxy-apply">Применить к форме</button>
+    <button type="button" class="button" id="lead-proxy-cancel">Отмена</button>
+  </div>
+</dialog>

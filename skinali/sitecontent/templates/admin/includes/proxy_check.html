@@ -1,0 +1,11 @@
+<div class="admin-proxy-check" id="admin-proxy-check" data-timeout="{{ proxy_check_timeout }}">
+  <label for="admin-proxy-check-url">URL для проверки</label>
+  <div class="admin-proxy-row">
+    <input id="admin-proxy-check-url" name="proxy_check_url" type="url" maxlength="500" form="admin-proxy-check-form"
+           value="{{ proxy_check_url }}" placeholder="{{ proxy_check_default }}"
+           spellcheck="false" autocomplete="off" aria-describedby="admin-proxy-check-hint">
+    <button type="submit" class="button" id="admin-check-proxy" form="admin-proxy-check-form">Проверить прокси</button>
+  </div>
+  <p class="help" id="admin-proxy-check-hint">HTTPS-адрес сохранится, если сервис вернёт HTTP 200 за {{ proxy_check_timeout }} секунд.</p>
+  <p id="admin-proxy-check-status" role="status" aria-live="polite" hidden></p>
+</div>
