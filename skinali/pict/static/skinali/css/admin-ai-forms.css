@@ -1,0 +1,329 @@
+.pict-ai-model-list {
+    width: 100%;
+}
+
+.pict-ai-fields {
+    padding: 12px;
+}
+
+.pict-ai-fields label,
+.pict-ai-dialog label {
+    display: block;
+    margin-bottom: 4px;
+}
+
+.pict-ai-fields > div + div,
+.pict-ai-actions,
+#pict-ai-controls,
+#pict-ai-status {
+    margin-top: 8px;
+}
+
+.pict-ai-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.pict-ai-model-list .pict-ai-actions {
+    margin-top: 0;
+}
+
+.pict-ai-model-list .pict-ai-default-model {
+    text-align: center;
+    vertical-align: middle;
+}
+
+.pict-ai-default-model input[type="radio"] {
+    margin: 0;
+}
+
+.pict-ai-model-list + .pict-ai-actions {
+    margin-inline: 8px;
+}
+
+.pict-ai-actions button:disabled {
+    opacity: .6;
+}
+
+.pict-ai-field-with-choices {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.pict-ai-field-with-choices > :is(input, textarea) {
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+.pict-ai-choices:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    flex: 0 1 11rem;
+    gap: 5px;
+}
+
+.pict-ai-choices button {
+    min-width: 32px;
+    min-height: 32px;
+    padding: 4px 8px;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    color: var(--link-fg);
+    background: var(--body-bg);
+    border: 1px solid var(--button-bg);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.pict-ai-choices button:enabled:hover,
+.pict-ai-choices button:focus-visible {
+    background: var(--button-bg);
+    color: var(--button-fg);
+}
+
+.pict-ai-choices button[aria-pressed="true"] {
+    cursor: default;
+    color: var(--button-fg);
+    background: var(--default-button-bg);
+    border-color: var(--default-button-bg);
+    font-weight: bold;
+}
+
+#pict-ai-choice-tooltip {
+    position: fixed;
+    z-index: 1100;
+    top: 0;
+    left: 0;
+    width: max-content;
+    max-width: min(32rem, calc(100% - 16px));
+    padding-bottom: 8px;
+}
+
+#pict-ai-choice-tooltip > div {
+    box-sizing: border-box;
+    padding: 10px 12px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--button-fg);
+    background: var(--default-button-bg);
+    border-radius: 5px;
+    box-shadow: 0 3px 12px rgb(0 0 0 / 20%);
+    line-height: 1.45;
+}
+
+#pict-ai-choice-tooltip::after {
+    content: "";
+    position: absolute;
+    left: var(--arrow-x);
+    bottom: 3px;
+    width: 10px;
+    height: 10px;
+    background: var(--default-button-bg);
+    transform: translateX(-50%) rotate(45deg);
+}
+
+#pict-ai-choice-tooltip.below {
+    padding: 8px 0 0;
+}
+
+#pict-ai-choice-tooltip.below::after {
+    top: 3px;
+    bottom: auto;
+}
+
+.pict-ai-fields input,
+.pict-ai-fields textarea,
+.pict-ai-dialog textarea {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.pict-ai-fields textarea,
+.pict-ai-dialog textarea {
+    display: block;
+    width: min(100%, 56rem);
+}
+
+.pict-ai-model-fields input,
+.pict-ai-model-fields select {
+    box-sizing: border-box;
+    width: min(100%, 17rem);
+}
+
+.pict-ai-model-fields input[name="base_url"] {
+    width: min(100%, 51rem);
+}
+
+.pict-ai-model-fields input[name="api_key"] {
+    width: min(100%, 34rem);
+}
+
+.pict-ai-request-body {
+    margin-top: 16px;
+}
+
+.pict-ai-request-body > summary {
+    display: inline-block;
+    font-size: 0.8125rem;
+}
+
+.pict-ai-request-body textarea {
+    font-family: var(--font-family-monospace);
+}
+
+.pict-ai-output {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding: 10px;
+    background: var(--darkened-bg);
+}
+
+.pict-ai-dialog {
+    width: min(48rem, calc(100% - 2rem));
+    max-height: 85vh;
+    box-sizing: border-box;
+    overflow: auto;
+    color: var(--body-fg);
+    background: var(--body-bg);
+    border: 1px solid var(--hairline-color);
+    border-radius: 6px;
+}
+
+.pict-ai-dialog::backdrop {
+    background: rgb(0 0 0 / 45%);
+}
+
+html:has(.pict-ai-dialog[open]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+}
+
+#pict-ai-test-dialog {
+    padding-top: 0;
+}
+
+.pict-ai-test-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-block: 8px;
+    background: var(--body-bg);
+}
+
+.pict-ai-test-header h2 {
+    margin: 6px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.pict-ai-test-close {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    margin-inline-end: -6px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--body-fg);
+    cursor: pointer;
+    font: 26px/1 var(--font-family-primary);
+}
+
+.pict-ai-test-close:hover,
+.pict-ai-test-close:focus-visible {
+    background: var(--darkened-bg);
+    color: var(--link-fg);
+}
+
+.pict-ai-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--hairline-color);
+    border-radius: 4px;
+}
+
+.pict-ai-metrics dt {
+    color: var(--body-quiet-color);
+    font-weight: normal;
+    font-size: .8125rem;
+}
+
+.pict-ai-metrics dd {
+    margin: 4px 0 0;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+#pict-ai-response-details > summary {
+    cursor: pointer;
+    color: var(--link-fg);
+    font-weight: bold;
+}
+
+#pict-ai-fields-dialog {
+    width: min(34rem, calc(100% - 2rem));
+}
+
+.pict-ai-select-all {
+    font-weight: bold;
+}
+
+.pict-ai-field-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    column-gap: 12px;
+    padding: 12px 0;
+    margin-top: 10px;
+    border-block: 1px solid var(--hairline-color);
+}
+
+.pict-ai-field-list label,
+.pict-ai-select-all {
+    padding-block: 3px;
+    cursor: pointer;
+}
+
+.pict-ai-error {
+    color: var(--error-fg);
+}
+
+.pict-ai-pending::before {
+    content: "";
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-inline-end: .45em;
+    vertical-align: -.15em;
+    border-radius: 50%;
+    background: conic-gradient(transparent, currentColor);
+    mask-image: repeating-conic-gradient(#000 0deg 14deg, transparent 14deg 30deg),
+                radial-gradient(farthest-side, transparent 48%, #000 52%);
+    mask-composite: intersect;
+    animation: pict-ai-spin .9s steps(12) infinite;
+}
+
+@keyframes pict-ai-spin {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pict-ai-pending::before {
+        animation: none;
+    }
+}

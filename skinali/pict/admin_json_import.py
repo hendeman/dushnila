@@ -128,25 +128,30 @@ class PictJsonImportAdminMixin:
             return JsonResponse({'error': 'В JSON слишком большое целое число.'}, status=400)
         if not isinstance(data, dict):
             return JsonResponse({'error': 'Файл должен содержать объект JSON с полями изображения.'}, status=400)
-        values, errors, new_tags = prepare_import(data, PictImportSettings.current())
-        return JsonResponse({
+        return JsonResponse(self.build_import_proposal(request, data, PictImportSettings.current()))
+
+    def build_import_proposal(self, request, data, settings):
+        values, errors, new_tags = prepare_import(data, settings)
+        return {
             'values': values,
             'errors': errors,
             'new_tags': new_tags,
             'tag_token': signing.dumps(new_tags, salt=self._import_tag_salt(request)) if new_tags else '',
-        })
+        }
 
     def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
         if add:
             settings = PictImportSettings.current()
             token = request.POST.get('_import_tag_token', '')
+            tags = self._get_import_tags(request, token)
             photo = request.POST.get('_import_photo_name', '') if 'photo' in settings.enabled_fields else ''
             context['pict_import'] = {
                 'enabled': bool(settings.enabled_fields),
                 'photo_enabled': 'photo' in settings.enabled_fields,
                 'labels': IMPORT_LABELS,
                 'tag_token': token,
-                'new_tags': self._get_import_tags(request, token),
+                'new_tags': tags,
+                'selected_tags': json.dumps(tags, ensure_ascii=False),
                 'photo': photo if 'photo' not in context['adminform'].form.errors else '',
                 'series_scope': f'{self.admin_site.name}:{request.user.pk}',
             }
@@ -172,6 +177,17 @@ class PictJsonImportAdminMixin:
         if not token:
             return []
         try:
-            return signing.loads(token, salt=self._import_tag_salt(request))
+            names = signing.loads(token, salt=self._import_tag_salt(request))
         except signing.BadSignature:
             return []
+        if '_import_selected_tags' not in request.POST:
+            return names
+        try:
+            selected = json.loads(request.POST['_import_selected_tags'])
+        except (ValueError, RecursionError):
+            return []
+        if not isinstance(selected, list) or not all(isinstance(name, str) for name in selected):
+            return []
+        # Форма может только сократить подписанный список, сохраняя исходные названия.
+        selected = set(selected)
+        return [name for name in names if name in selected]

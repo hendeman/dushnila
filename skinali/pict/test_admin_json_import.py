@@ -1,3 +1,4 @@
+import json
 from io import BytesIO
 from tempfile import TemporaryDirectory
 
@@ -183,3 +184,36 @@ class PictAdminJsonImportTests(TestCase):
             response = self.client.post(self.add_url, {**self.add_data(token), 'name': 902})
             self.assertRedirects(response, self.add_url)
             self.assertFalse(TagPict.objects.filter(tag='Сакура').exists())
+
+    def test_selected_new_tags_can_only_narrow_the_signed_list_and_survive_form_errors(self):
+        self.configure(['tags'], create_tags=True)
+        token = self.prepare({'tags': ['Лимон', 'Вода', 'Цитрус']}).json()['tag_token']
+        selection = json.dumps(['Цитрус', 'Подмена', 'Лимон', 'Цитрус'])
+        with TemporaryDirectory() as media, self.settings(MEDIA_ROOT=media):
+            invalid = self.client.post(self.add_url, {
+                **self.add_data(token), '_import_selected_tags': selection, 'alt': '',
+            })
+            state = invalid.context['pict_import']
+            self.assertEqual(state['new_tags'], ['Лимон', 'Цитрус'])
+            self.assertEqual(json.loads(state['selected_tags']), state['new_tags'])
+            self.assertContains(invalid, 'name="_import_selected_tags"')
+            self.assertEqual(TagPict.objects.count(), 1)
+            saved = self.client.post(self.add_url, {
+                **self.add_data(state['tag_token']), '_import_selected_tags': state['selected_tags'],
+            })
+            self.assertRedirects(saved, self.add_url)
+            tags = Pict.objects.get(name=901).tags.values_list('tag', flat=True)
+            self.assertEqual(set(tags), {'Цветы', 'Лимон', 'Цитрус'})
+            self.assertFalse(TagPict.objects.filter(tag__in=['Вода', 'Подмена']).exists())
+
+    def test_empty_or_broken_tag_selection_never_restores_removed_suggestions(self):
+        self.configure(['tags'], create_tags=True)
+        token = self.prepare({'tags': ['Лимон']}).json()['tag_token']
+        with TemporaryDirectory() as media, self.settings(MEDIA_ROOT=media):
+            for number, selection in enumerate(('[]', 'invalid', '[{}]', '["Подмена"]'), start=901):
+                with self.subTest(selection=selection):
+                    saved = self.client.post(self.add_url, {
+                        **self.add_data(token), 'name': number, '_import_selected_tags': selection,
+                    })
+                    self.assertRedirects(saved, self.add_url)
+                    self.assertEqual(TagPict.objects.count(), 1)

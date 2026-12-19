@@ -53,7 +53,41 @@
     color: var(--error-fg);
 }
 
+#pict-import-pending-names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
 .pict-import-pending-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding-inline-start: 8px;
+    border: 1px solid var(--hairline-color);
+    border-radius: 4px;
+    background: var(--darkened-bg);
+    overflow-wrap: anywhere;
+}
+
+.pict-import-pending-tag span {
     color: var(--link-fg);
     text-decoration: underline;
+}
+
+.pict-import-pending-tag button {
+    cursor: pointer;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--body-fg);
+    font-size: 1.125rem;
+    line-height: 1;
+    padding: 4px 7px;
+}
+
+.pict-import-pending-tag button:hover,
+.pict-import-pending-tag button:focus-visible {
+    background: var(--delete-button-bg);
+    color: var(--button-fg);
 }

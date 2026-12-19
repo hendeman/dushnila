@@ -393,6 +393,48 @@ class PictImportSettings(models.Model):
         ]
 
 
+class PictAIImportSettings(models.Model):
+    CODE = 'catalog'
+
+    code = models.CharField(max_length=20, primary_key=True, default=CODE, editable=False)
+    context = models.TextField(blank=True, default='')
+    default_model = models.ForeignKey('PictAIModel', null=True, blank=True, on_delete=models.SET_NULL)
+    proxy_url = models.URLField(max_length=500, blank=True, default='')
+    proxy_enabled = models.BooleanField(default=False)
+    proxy_username = models.CharField(max_length=255, blank=True, default='')
+    proxy_password_encrypted = models.TextField(blank=True, default='', editable=False)
+
+    @classmethod
+    def current(cls):
+        return cls.objects.filter(pk=cls.CODE).first() or cls()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(code='catalog'), name='pict_ai_import_settings_singleton',
+            ),
+        ]
+
+
+class PictAIModel(models.Model):
+    class API(models.TextChoices):
+        GEMINI = 'gemini', 'Gemini'
+        CHAT_COMPLETIONS = 'chat_completions', 'OpenAI-совместимый Chat Completions'
+
+    name = models.CharField('Название', max_length=100)
+    api_type = models.CharField('Тип API', max_length=32, choices=API.choices, default=API.GEMINI)
+    model_id = models.CharField('Идентификатор модели', max_length=200)
+    base_url = models.URLField('Полный URL API', max_length=520, blank=True, default='')
+    api_key_encrypted = models.TextField(editable=False)
+    request_options = models.JSONField(default=dict, blank=True)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        ordering = ['name', 'pk']
+
+
 class Pict(SeoPageContent):
     name = models.IntegerField(
         unique=True,

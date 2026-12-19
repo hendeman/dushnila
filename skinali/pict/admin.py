@@ -2,6 +2,7 @@ import logging
 import re
 from pathlib import Path
 
+from django import forms
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
@@ -14,7 +15,7 @@ from skinali.admin_order import reorder_admin_objects
 from sitecontent.admin_seo import SeoAdminMixin
 from sitecontent.models import CatalogSearchSettings
 
-from pict.admin_json_import import PictJsonImportAdminMixin
+from pict.admin_ai_import import PictAIImportAdminMixin
 from pict.forms import FinishedWorkAdminForm, PictAdminForm
 from pict.models import (
     Category,
@@ -262,7 +263,7 @@ class AdminPhotoRenameMixin:
 
 
 class PictAdmin(
-    PictJsonImportAdminMixin,
+    PictAIImportAdminMixin,
     SeoAdminMixin,
     AdminImagePreviewMixin,
     AdminPhotoRenameMixin,
@@ -327,6 +328,17 @@ class PictAdmin(
     ordering = ["-id"]
     form = PictAdminForm
     actions = ['rename_photos_from_description']
+
+    class Media(AdminImagePreviewMixin.Media):
+        js = (*AdminImagePreviewMixin.Media.js, 'skinali/js/admin-ai-field-choices.js')
+
+    def get_form(self, request, obj=None, change=False, **kwargs):
+        if obj is None and not change:
+            kwargs['widgets'] = {
+                **kwargs.get('widgets', {}),
+                'seo_description': forms.Textarea(attrs={'rows': 3}),
+            }
+        return super().get_form(request, obj, change=change, **kwargs)
 
     def get_queryset(self, request):
         return (

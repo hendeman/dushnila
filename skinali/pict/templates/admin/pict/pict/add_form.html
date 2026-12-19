@@ -3,7 +3,8 @@
 
 {% block extrastyle %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'skinali/css/admin-pict-import.css' %}">
+  <link rel="stylesheet" href="{% static 'skinali/css/admin-pict-import.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'skinali/css/admin-ai-forms.css' %}?v=6">
 {% endblock %}
 
 {% block form_top %}
@@ -33,15 +34,17 @@
       </div>
       <p id="pict-import-status" role="status" hidden></p>
       <div id="pict-import-pending" class="pict-import-actions" hidden>
-        <span>Будут созданы новые теги: <span id="pict-import-pending-names"></span></span>
+        <span>Будут созданы новые теги:</span>
+        <span id="pict-import-pending-names" aria-live="polite"></span>
         <button type="button" class="button" id="pict-import-remove-tags">Не добавлять новые теги</button>
       </div>
     </div>
     <input type="hidden" name="_import_tag_token" value="{{ pict_import.tag_token }}">
+    <input type="hidden" name="_import_selected_tags" value="{{ pict_import.selected_tags }}">
     <input type="hidden" name="_import_photo_name" value="{{ pict_import.photo }}">
     {{ pict_import.labels|json_script:"pict-import-labels" }}
-    {{ pict_import.new_tags|json_script:"pict-import-new-tags" }}
     <script defer src="{% static 'skinali/js/admin-pict-import-series.js' %}"></script>
-    <script defer src="{% static 'skinali/js/admin-pict-import.js' %}"></script>
+    <script defer src="{% static 'skinali/js/admin-pict-json-import.js' %}?v=2"></script>
+    {% include "admin/pict/pict/ai_import_panel.html" %}
   {% endif %}
 {% endblock %}

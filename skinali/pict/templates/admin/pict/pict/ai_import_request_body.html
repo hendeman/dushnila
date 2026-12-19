@@ -1,0 +1,9 @@
+<details class="pict-ai-request-body"{% if field.errors %} open{% endif %}>
+  <summary class="button default">Посмотреть и изменить тело запроса (JSON)</summary>
+  <p class="help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>
+  {{ field.errors }}
+  {{ field }}
+  <div class="pict-ai-actions">
+    <button class="button" type="button" id="pict-ai-reset-request-body">Сбросить</button>
+  </div>
+</details>

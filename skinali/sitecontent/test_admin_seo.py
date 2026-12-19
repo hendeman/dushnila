@@ -63,6 +63,19 @@ class SeoAdminTests(TestCase):
                     with self.assertRaises(ValidationError):
                         field.clean('а' * (maximum + 1))
 
+    def test_image_meta_description_has_three_rows_only_when_adding(self):
+        self.client.force_login(self.user)
+        add_page = self.client.get(reverse('admin:pict_pict_add'))
+        field_html = str(add_page.context['adminform'].form['seo_description'])
+        self.assertInHTML(field_html, add_page.content.decode())
+        self.assertIn('<textarea', field_html)
+        self.assertIn('rows="3"', field_html)
+        self.assertIn('maxlength="320"', field_html)
+        self.assertIn('data-seo-counter="true"', field_html)
+
+        change_page = self.client.get(reverse('admin:pict_pict_change', args=[Pict.objects.get(name=1001).pk]))
+        self.assertIn('<input type="text"', str(change_page.context['adminform'].form['seo_description']))
+
     def test_model_help_text_is_not_mutated_or_repeated_between_form_builds(self):
         for model, model_admin in self.seo_admins():
             with self.subTest(model=model.__name__):
