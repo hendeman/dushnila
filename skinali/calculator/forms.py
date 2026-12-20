@@ -7,10 +7,10 @@ from django.forms import BaseInlineFormSet, formset_factory
 
 from .calculation import CalculationInput, DEFAULT_STAIR_FLOOR, MAX_INTEGER, MAX_PANELS, MAX_PANEL_DIMENSION_MM, MAX_STAIR_FLOOR, MIN_STAIR_FLOOR, Panel, ServiceSelection, service_quantity_limit
 from .models import CalculatorService, CalculatorSettings, CalculatorTariffs, DecorationType, GlassType, MaterialDiscountMode, MaterialDiscountRule, MAX_STAIR_PANELS, MeasurementUnit, MIN_DISCOUNT_RULE_START, MIN_STAIR_PANELS, QUANTITY_DECIMAL_PLACES, QUANTITY_MAX_DIGITS, QUANTITY_STEP, StairLiftingRule, TARIFF_HINT_FIELDS
-from .widgets import QuantityLimitWidget, StairLiftingRulesWidget
+from .widgets import CalculatorHintWidget, QuantityLimitWidget, StairLiftingRulesWidget
 
 
-HINT_WIDGET = forms.Textarea(attrs={'rows': 3, 'cols': 60})
+HINT_WIDGET = CalculatorHintWidget(attrs={'rows': 3, 'cols': 60})
 
 
 class StairLiftingRulesField(forms.Field):

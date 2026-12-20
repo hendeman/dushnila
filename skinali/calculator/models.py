@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxLengthValidator, MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 
+from .hints import clean_hint_html, MAX_HINT_HTML_LENGTH
+
 
 STAIR_PRICE_FIELDS = ('stair_lifting_min_price', 'stair_lifting_price_per_panel_floor')
 MIN_STAIR_PANELS = 1
@@ -56,8 +58,8 @@ def service_code():
 
 def hint_field(label='Подсказка на сайте'):
     return models.TextField(
-        label, max_length=2000, blank=True, default='', validators=[MaxLengthValidator(2000)],
-        help_text='Обычный текст без HTML. Оставьте пустым, чтобы скрыть значок «?» на сайте.',
+        label, max_length=MAX_HINT_HTML_LENGTH, blank=True, default='',
+        help_text='До 2000 символов текста. Оставьте поле пустым, чтобы скрыть значок «?» на сайте.',
     )
 
 
@@ -278,6 +280,11 @@ class CalculatorTariffs(ValidatedCalculatorModel):
     def clean(self):
         super().clean()
         errors = {}
+        for field in TARIFF_HINT_FIELDS:
+            try:
+                setattr(self, field, clean_hint_html(getattr(self, field)))
+            except ValidationError as error:
+                errors[field] = error
         if self.show_stair_lifting:
             for field in STAIR_PRICE_FIELDS:
                 if getattr(self, field) is None:
@@ -398,6 +405,10 @@ class CalculatorService(ValidatedCalculatorModel):
         super().clean()
         self.name = (self.name or '').strip()
         self.price_label = (self.price_label or '').strip() or self.name
+        try:
+            self.hint = clean_hint_html(self.hint)
+        except ValidationError as error:
+            raise ValidationError({'hint': error}) from error
         if not self.name:
             raise ValidationError({'name': 'Укажите название услуги.'})
         if self.is_visible and not self.is_order_discount and self.has_price and self.price_per_unit is None:

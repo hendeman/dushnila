@@ -4,6 +4,7 @@
   --article-color: #1f231f;
   --article-font-size: 16px;
   --article-line-height: 1.65;
+  --article-indent-step: 3em;
   --article-image-radius: 16px;
   --article-highlight-yellow: #fff2a8;
   --article-highlight-green: #d7efc2;
@@ -57,11 +58,11 @@
 .article-content .ql-align-center { text-align: center; }
 .article-content .ql-align-right { text-align: right; }
 .article-content .ql-align-justify { text-align: justify; }
-.article-content .ql-indent-1 { padding-left: 3em; }
-.article-content .ql-indent-2 { padding-left: 6em; }
-.article-content .ql-indent-3 { padding-left: 9em; }
-.article-content .ql-indent-4 { padding-left: 12em; }
-.article-content .ql-indent-5 { padding-left: 15em; }
-.article-content .ql-indent-6 { padding-left: 18em; }
-.article-content .ql-indent-7 { padding-left: 21em; }
-.article-content .ql-indent-8 { padding-left: 24em; }
+.article-content .ql-indent-1 { padding-inline-start: var(--article-indent-step); }
+.article-content .ql-indent-2 { padding-inline-start: calc(2 * var(--article-indent-step)); }
+.article-content .ql-indent-3 { padding-inline-start: calc(3 * var(--article-indent-step)); }
+.article-content .ql-indent-4 { padding-inline-start: calc(4 * var(--article-indent-step)); }
+.article-content .ql-indent-5 { padding-inline-start: calc(5 * var(--article-indent-step)); }
+.article-content .ql-indent-6 { padding-inline-start: calc(6 * var(--article-indent-step)); }
+.article-content .ql-indent-7 { padding-inline-start: calc(7 * var(--article-indent-step)); }
+.article-content .ql-indent-8 { padding-inline-start: calc(8 * var(--article-indent-step)); }

@@ -1,7 +1,43 @@
-.quill-field { width: min(100%, 900px); min-width: 0; }
-.quill-field [data-quill-editor] { min-height: 350px; background: #fff; }
-.quill-field .ql-editor { min-height: 350px; padding: 20px; }
+.quill-field { --quill-editor-height: 350px; width: min(100%, 900px); min-width: 0; }
+.quill-field [data-quill-editor] { min-height: var(--quill-editor-height); background: #fff; }
+.quill-field .ql-editor { min-height: var(--quill-editor-height); padding: 20px; }
 .quill-field .ql-toolbar { background: #f5f2e9; }
+.quill-field__summary:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+.quill-field__summary textarea { box-sizing: border-box; max-width: 100%; }
+.quill-field__dialog {
+  --quill-editor-height: min(220px, 40dvh);
+  box-sizing: border-box;
+  width: min(940px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid var(--hairline-color);
+  border-radius: 12px;
+  background: var(--body-bg);
+  color: var(--body-fg);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 24%);
+}
+.quill-field__dialog::backdrop { background: rgb(0 0 0 / 45%); }
+.quill-field__dialog .quill-field__dialog-title {
+  margin: 0 0 14px;
+  padding: 0;
+  background: transparent;
+  color: var(--body-fg);
+  font-size: 18px;
+  font-weight: 600;
+}
+.quill-field__dialog .ql-editor { max-height: 50dvh; }
+.quill-field__dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
 .quill-field__status { margin: 8px 0 !important; color: var(--body-fg); }
 .quill-field .ql-tooltip { z-index: 10; max-width: calc(100% - 30px); white-space: normal; }
 .quill-field .ql-tooltip::before { content: 'Ссылка:'; }

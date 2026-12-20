@@ -2,7 +2,23 @@ import re
 
 from django import forms
 
+from sitecontent.widgets import QuillWidget
+
+from .hints import hint_preview, sanitize_hint_html
 from .models import MAX_STAIR_INCLUDED_FLOOR, MAX_STAIR_PANELS, MIN_STAIR_PANELS, QUANTITY_DECIMAL_PLACES, QUANTITY_STEP, StairLiftingRule
+
+
+class CalculatorHintWidget(QuillWidget):
+    placeholder = 'Напишите подсказку…'
+    upload_url_name = None
+    dialog_title = 'Редактирование подсказки'
+    prepare_value = staticmethod(sanitize_hint_html)
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        widget = context['widget']
+        widget['preview'] = hint_preview(widget['value'] or '')
+        return context
 
 
 class QuantityLimitWidget(forms.NumberInput):

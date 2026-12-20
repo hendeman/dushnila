@@ -4,6 +4,7 @@ from .calculation import (
     AREA_DECIMAL_PLACES, CalculatorConfigurationError, DEFAULT_STAIR_FLOOR, MAX_INTEGER, MAX_PANELS,
     MAX_PANEL_DIMENSION_MM, MAX_QUANTITY, MAX_STAIR_FLOOR, MIN_STAIR_FLOOR, configured_discount_percent, configured_price, material_discount_configuration, service_quantity_limit,
 )
+from .hints import public_hint_html
 from .models import CalculatorSettings, CalculatorTariffs, DecorationType, GlassType, QUANTITY_DECIMAL_PLACES, QUANTITY_STEP, validate_stair_rule_counts
 
 
@@ -31,7 +32,7 @@ def public_configuration(tariffs, settings):
     result['max_stair_floor'] = MAX_STAIR_FLOOR
     result['min_stair_floor'] = MIN_STAIR_FLOOR
     result['initial_stair_floor'] = DEFAULT_STAIR_FLOOR
-    result['panels_hint'] = tariffs.panels_hint.strip()
+    result['panels_hint'] = public_hint_html(tariffs.panels_hint)
     for field, model in (('glass_type', GlassType), ('decoration_type', DecorationType)):
         visible = getattr(tariffs, f'show_{field}')
         default = getattr(tariffs, f'default_{field}')
@@ -42,7 +43,7 @@ def public_configuration(tariffs, settings):
             raise CalculatorConfigurationError('Материал по умолчанию недоступен.')
         result[field] = {
             'visible': visible, 'default': default.pk if default else None,
-            'hint': getattr(tariffs, f'{field}_hint').strip(),
+            'hint': public_hint_html(getattr(tariffs, f'{field}_hint')),
             'options': [{'id': option.pk, 'name': option.name,
                          'price': str(configured_price(option.price_per_sqm, option.name))}
                         for option in options],
@@ -53,7 +54,7 @@ def public_configuration(tariffs, settings):
         if limit is not None and service.whole_quantity:
             limit = int(limit)
         result['services'].append({
-            'id': service.pk, 'name': service.name, 'has_price': service.has_price, 'hint': service.hint.strip(),
+            'id': service.pk, 'name': service.name, 'has_price': service.has_price, 'hint': public_hint_html(service.hint),
             'calculation_type': service.calculation_type, 'selectable': service.is_selectable,
             'requires_manual_quantity': service.requires_manual_quantity,
             'discount_percent': str(configured_discount_percent(service.discount_percent, service.name)) if service.is_order_discount else '0',
@@ -73,7 +74,7 @@ def public_configuration(tariffs, settings):
         except ValidationError as error:
             raise CalculatorConfigurationError(error.messages)
         result['stairs'] = {
-            'hint': tariffs.stair_lifting_hint.strip(),
+            'hint': public_hint_html(tariffs.stair_lifting_hint),
             'base': str(configured_price(tariffs.stair_lifting_min_price, 'Подъём')),
             'per_floor': str(configured_price(tariffs.stair_lifting_price_per_panel_floor, 'Дополнительный этаж')),
             'rules': [{'count': count, 'floor': floor, 'multiplier': str(multiplier)}

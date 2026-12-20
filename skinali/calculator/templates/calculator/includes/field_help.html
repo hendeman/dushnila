@@ -1,7 +1,7 @@
 {% if text %}
 <details class="price-hint" name="price-field-help">
     <summary aria-label="Подсказка: {{ label }}">?</summary>
-    <p class="price-hint__text">{{ text|linebreaksbr }}</p>
+    <div class="price-hint__text article-content">{{ text }}</div>
     <span class="price-hint__arrow" aria-hidden="true"></span>
 </details>
 {% endif %}

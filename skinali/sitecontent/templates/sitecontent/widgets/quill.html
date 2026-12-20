@@ -1,6 +1,25 @@
-<div class="quill-field" data-quill-field data-upload-url="{{ widget.upload_url }}" data-fonts="{{ widget.fonts }}" data-colors="{{ widget.colors }}" data-backgrounds="{{ widget.backgrounds }}">
+<div class="quill-field" data-quill-field
+     data-placeholder="{{ widget.placeholder }}"{% if widget.upload_url %} data-upload-url="{{ widget.upload_url }}"{% endif %}
+     data-fonts="{{ widget.fonts }}" data-colors="{{ widget.colors }}" data-backgrounds="{{ widget.backgrounds }}">
   {% include 'django/forms/widgets/textarea.html' %}
+  {% if widget.dialog_title %}
+  <div class="quill-field__summary" data-quill-summary hidden>
+    <textarea rows="{{ widget.attrs.rows }}" cols="{{ widget.attrs.cols }}" readonly data-quill-preview>{{ widget.preview }}</textarea>
+    <button class="button" type="button" aria-haspopup="dialog" aria-controls="{{ widget.attrs.id }}_dialog" data-quill-open>Редактировать</button>
+  </div>
+  <dialog class="quill-field__dialog" id="{{ widget.attrs.id }}_dialog" aria-labelledby="{{ widget.attrs.id }}_dialog_title" data-quill-dialog>
+    <h2 class="quill-field__dialog-title" id="{{ widget.attrs.id }}_dialog_title" data-quill-dialog-title>{{ widget.dialog_title }}</h2>
+  {% endif %}
   <div class="quill-field__editor article-content" data-quill-editor></div>
+  {% if widget.upload_url %}
   <input type="file" accept="image/jpeg,image/png,image/webp" data-quill-image hidden>
   <p class="quill-field__status" data-quill-status role="status" aria-live="polite"></p>
+  {% endif %}
+  {% if widget.dialog_title %}
+    <div class="quill-field__dialog-actions">
+      <button class="button" type="button" data-quill-cancel>Отмена</button>
+      <button class="button default" type="button" data-quill-apply>Применить</button>
+    </div>
+  </dialog>
+  {% endif %}
 </div>

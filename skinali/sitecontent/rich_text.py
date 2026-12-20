@@ -62,12 +62,21 @@ def sanitize_article_html(value):
     """Очищает HTML также при повторном открытии и публичном выводе статьи."""
     if len(value) > MAX_ARTICLE_HTML_LENGTH:
         raise ValidationError('Текст статьи слишком большой (максимум 200 000 символов).')
+    return sanitize_editor_html(value, allow_images=True)
+
+
+def sanitize_editor_html(value, *, allow_images=False):
+    tags = {'p', 'span', 'br', 'h2', 'h3', 'h4', 'strong', 'em', 'u', 's', 'ol', 'ul', 'li',
+            'blockquote', 'a', 'sub', 'sup'}
+    attributes = {'*': {'class'}, 'a': {'href', 'title'}}
+    if allow_images:
+        tags.add('img')
+        attributes['img'] = {'src', 'alt'}
     cleaned = nh3.clean(
         value,
-        tags={'p', 'span', 'br', 'h2', 'h3', 'h4', 'strong', 'em', 'u', 's', 'ol', 'ul', 'li',
-              'blockquote', 'a', 'img', 'sub', 'sup'},
+        tags=tags,
         clean_content_tags={'script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template'},
-        attributes={'*': {'class'}, 'a': {'href', 'title'}, 'img': {'src', 'alt'}},
+        attributes=attributes,
         attribute_filter=_filter_attribute,
         url_schemes={'http', 'https', 'mailto'},
         link_rel='noopener noreferrer',

@@ -47,7 +47,7 @@
 | Очередь и отправка контактных заявок в Telegram/email | [pict/services.md](docs/pict/services.md) | [pict/management.md](docs/pict/management.md), [pict/models.md](docs/pict/models.md), [project/settings.md](docs/project/settings.md), [pict/admin.md](docs/pict/admin.md) |
 | Цена на странице дизайнера | [pict/views.md](docs/pict/views.md) | [pict/tests.md](docs/pict/tests.md) |
 | Независимые таблицы под калькулятором только на странице «Цена», строки услуг с текстовой стоимостью, публикация и перетягивание в admin | [sitecontent/price-tables.md](docs/sitecontent/price-tables.md) | [sitecontent/overview.md](docs/sitecontent/overview.md), [calculator/overview.md](docs/calculator/overview.md), [pict/signals.md](docs/pict/signals.md), [migrations/README.md](docs/migrations/README.md) |
-| Редактируемые подсказки «?» параметров и услуг калькулятора, скрытие пустых текстов на сайте | [calculator/overview.md](docs/calculator/overview.md) | [architecture.md](docs/architecture.md), [migrations/README.md](docs/migrations/README.md) |
+| Подсказки «?» параметров и услуг калькулятора, редактор Quill и очистка HTML | [calculator/overview.md](docs/calculator/overview.md) | [sitecontent/articles.md](docs/sitecontent/articles.md), [architecture.md](docs/architecture.md), [migrations/README.md](docs/migrations/README.md) |
 | Публичная страница «Цена» (`/price/`), мгновенный расчёт в браузере, размеры панелей, округление общей площади до сотых перед стоимостью, минимальный заказ по площади, услуги, подъём, акции и целый итог | [calculator/overview.md](docs/calculator/overview.md) | [sitecontent/overview.md](docs/sitecontent/overview.md), [pict/sitemaps.md](docs/pict/sitemaps.md), [project/urls.md](docs/project/urls.md), [architecture.md](docs/architecture.md) |
 | Поделиться расчётом, подписанные ссылки без БД, восстановление параметров и актуальные тарифы | [calculator/overview.md](docs/calculator/overview.md) | [pict/favorites.md](docs/pict/favorites.md), [project/urls.md](docs/project/urls.md), [architecture.md](docs/architecture.md) |
 | Административная панель | [pict/admin.md](docs/pict/admin.md) | [pict/forms.md](docs/pict/forms.md), [pict/models.md](docs/pict/models.md) |
@@ -133,7 +133,7 @@
 | `skinali/sitecontent/migrations/*.py` | [migrations/README.md](docs/migrations/README.md) |
 | `skinali/quiz/apps.py` | [quiz/overview.md](docs/quiz/overview.md) |
 | `skinali/calculator/apps.py`, `models.py`, `admin.py`, `tests.py` | [calculator/overview.md](docs/calculator/overview.md) |
-| `skinali/calculator/public.py`, `views.py`, `urls.py`, `test_public.py`, `test_hints.py` | [calculator/overview.md](docs/calculator/overview.md) |
+| `skinali/calculator/public.py`, `hints.py`, `views.py`, `urls.py`, `test_public.py`, `test_hints.py` | [calculator/overview.md](docs/calculator/overview.md) |
 | `skinali/calculator/sharing.py`, `test_sharing.py`, `test_orders.py` | [calculator/overview.md](docs/calculator/overview.md) |
 | `skinali/calculator/calculation.py`, `forms.py`, `widgets.py`, `test_calculation.py`, `test_services.py`, `test_order_discounts.py`, `test_minimum_order.py`, `test_units.py`, `test_promotions.py`, `templatetags/calculator_numbers.py` | [calculator/overview.md](docs/calculator/overview.md) |
 | `skinali/calculator/migrations/*.py` | [calculator/overview.md](docs/calculator/overview.md), [migrations/README.md](docs/migrations/README.md) |
