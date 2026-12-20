@@ -1,6 +1,62 @@
 (() => {
   'use strict';
 
+  const normalizeLink = (value, bareLink) => {
+    const address = value.trim();
+    if (/[\s\u0000-\u001f\\]/u.test(address) || address.startsWith('//')) return null;
+    if (!address || address.startsWith('/') || address.startsWith('#')) return address;
+    const url = bareLink?.test(address) ? `https://${address}` : address;
+    if (!/^(?:https?:\/\/[^/]|mailto:[^/])/i.test(url)) return null;
+    try {
+      const { protocol, hostname, pathname } = new URL(url);
+      return (protocol === 'mailto:' ? pathname : hostname) ? url : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const bindLinkInput = (field) => {
+    const tooltip = field.querySelector('.ql-tooltip');
+    const input = tooltip?.querySelector('input[data-link]');
+    if (!input) return;
+    const pattern = field.dataset.bareLinkPattern;
+    const bareLink = pattern ? new RegExp(pattern, 'i') : null;
+    const error = document.createElement('span');
+    error.className = 'quill-field__link-error';
+    error.setAttribute('role', 'alert');
+    error.textContent = 'Укажите адрес сайта, например odium.by, или путь, например /skinali/.';
+    tooltip.append(error);
+    input.setAttribute('placeholder', 'https://example.com');
+    const clearError = () => {
+      error.hidden = true;
+      input.removeAttribute('aria-invalid');
+    };
+    clearError();
+    const prepareLink = (event) => {
+      if (!tooltip.matches('.ql-editing[data-mode="link"]')) return;
+      const url = normalizeLink(input.value, bareLink);
+      if (url !== null) {
+        input.value = url;
+        clearError();
+        return;
+      }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      error.hidden = false;
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+    };
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') prepareLink(event);
+    }, true);
+    input.addEventListener('input', clearError);
+    tooltip.querySelector('.ql-action').addEventListener('click', (event) => {
+      clearError();
+      prepareLink(event);
+    }, true);
+    field.querySelector('button.ql-link')?.addEventListener('click', clearError, true);
+  };
+
   const bindDialog = (field, dialog, textarea, editor, label) => {
     const summary = field.querySelector('[data-quill-summary]');
     const preview = summary.querySelector('[data-quill-preview]');
@@ -107,7 +163,7 @@
         element.setAttribute('title', label);
         element.setAttribute('aria-label', label);
       });
-      field.querySelector('.ql-tooltip input[data-link]')?.setAttribute('placeholder', 'https://example.com');
+      bindLinkInput(field);
 
       const uploadImage = async (file, range) => {
         if (uploading) return;

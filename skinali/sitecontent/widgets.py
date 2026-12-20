@@ -1,7 +1,7 @@
 from django import forms
 from django.urls import reverse
 
-from .rich_text import EDITOR_BACKGROUNDS, EDITOR_COLORS, EDITOR_FONTS, sanitize_article_html
+from .rich_text import EDITOR_BACKGROUNDS, EDITOR_BARE_LINK_PATTERN, EDITOR_COLORS, EDITOR_FONTS, sanitize_article_html
 
 
 class QuillWidget(forms.Textarea):
@@ -26,6 +26,7 @@ class QuillWidget(forms.Textarea):
         context['widget']['upload_url'] = reverse(self.upload_url_name) if self.upload_url_name else ''
         context['widget']['placeholder'] = self.placeholder
         context['widget']['dialog_title'] = self.dialog_title
+        context['widget']['bare_link_pattern'] = EDITOR_BARE_LINK_PATTERN
         context['widget']['fonts'] = ','.join(EDITOR_FONTS)
         context['widget']['colors'] = ','.join(EDITOR_COLORS)
         context['widget']['backgrounds'] = ','.join(EDITOR_BACKGROUNDS)

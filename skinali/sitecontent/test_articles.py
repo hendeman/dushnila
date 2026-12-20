@@ -107,6 +107,18 @@ class ArticleSanitizationTests(TestCase):
         self.assertIn(f'src="/media/articles/content/{name}.jpg"', clean)
         self.assertEqual(sanitize_article_html(clean), clean)
 
+    def test_normalizes_bare_web_addresses_and_preserves_site_paths(self):
+        for entered, expected in (
+            ('odium.by/skinali/', 'https://odium.by/skinali/'),
+            ('www.odium.by/skinali/', 'https://www.odium.by/skinali/'),
+            ('https://www.odium.by:443/skinali/', 'https://www.odium.by:443/skinali/'),
+            ('/skinali/', '/skinali/'),
+            ('#details', '#details'),
+        ):
+            with self.subTest(entered=entered):
+                value = sanitize_article_html(f'<p><a href="{entered}">Изображения</a></p>')
+                self.assertIn(f'href="{expected}"', value)
+
     def test_rejects_oversized_body_and_unsafe_media_paths(self):
         with self.assertRaises(ValidationError):
             sanitize_article_html('a' * (MAX_ARTICLE_HTML_LENGTH + 1))

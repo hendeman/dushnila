@@ -33,7 +33,7 @@
 .article-content h3, .quill-field .ql-editor h3 { font-size: 1.25em; }
 .article-content h4, .quill-field .ql-editor h4 { font-size: 1.1em; }
 .article-content img { max-width: 100%; height: auto; border-radius: var(--article-image-radius); }
-.article-content a { color: #496b44; text-decoration: underline; text-underline-offset: .2em; }
+.article-content a[href] { color: #496b44; text-decoration: underline; text-underline-offset: .2em; }
 .article-content ul, .article-content ol { padding-left: 1.5em; margin: 0 0 1em; }
 .article-content li { margin: .3em 0; }
 .article-content blockquote {

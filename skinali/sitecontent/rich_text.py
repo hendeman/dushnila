@@ -13,6 +13,7 @@ MAX_ARTICLE_HTML_LENGTH = 200_000
 EDITOR_FONTS = ('arial', 'georgia', 'monospace')
 EDITOR_COLORS = ('ink', 'muted', 'green', 'red', 'blue')
 EDITOR_BACKGROUNDS = ('yellow', 'green', 'blue', 'pink', 'orange')
+EDITOR_BARE_LINK_PATTERN = r'^(?:[a-z0-9-]+\.)+(?:[a-z]{2,}|xn--[a-z0-9-]+)(?=[/?#]|$)'
 EDITOR_CLASSES = {
     *(f'ql-font-{value}' for value in EDITOR_FONTS),
     *(f'ql-color-{value}' for value in EDITOR_COLORS),
@@ -40,12 +41,15 @@ def _filter_attribute(tag, attribute, value):
     if tag == 'img' and attribute == 'src':
         return value if article_image_name(value) else None
     if tag == 'a' and attribute == 'href':
+        value = value.strip()
         if any(char.isspace() or ord(char) < 32 for char in value) or '\\' in value:
             return None
         if value.startswith('//'):
             return None
         if value.startswith(('/', '#')):
             return value
+        if re.match(EDITOR_BARE_LINK_PATTERN, value, re.IGNORECASE | re.ASCII):
+            value = f'https://{value}'
         try:
             parsed = urlsplit(value)
         except ValueError:

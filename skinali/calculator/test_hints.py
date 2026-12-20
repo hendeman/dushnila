@@ -169,6 +169,17 @@ class CalculatorHintTests(CalculationFixture, TestCase):
             user=self.owner, content_type__model='calculatorservice', object_id=str(service.pk), action_flag=CHANGE,
         ).exists())
 
+    def test_decoration_hint_link_without_scheme_is_saved_and_clickable(self):
+        self.client.force_login(self.owner)
+        data = admin_tests.CalculatorAdminTests.settings_data(
+            self, decoration_type_hint='<p>УФ-печать <a href="odium.by/skinali/">изображения</a></p>',
+        )
+        self.assertEqual(self.client.post(self.tariffs_url, data).status_code, 302)
+        self.settings.refresh_from_db()
+        link = '<a href="https://odium.by/skinali/" rel="noopener noreferrer">изображения</a>'
+        self.assertIn(link, self.settings.decoration_type_hint)
+        self.assertContains(self.client.get(reverse('price')), link)
+
     def test_hint_preview_keeps_line_breaks_and_renders_markup_as_plain_text(self):
         widget = CalculatorHintWidget(attrs={'id': 'id_hint', 'rows': 3, 'cols': 60})
         html = widget.render('hint', '<p><strong>Первая</strong><br>Вторая &lt;строка&gt;</p><p>Третья</p>')

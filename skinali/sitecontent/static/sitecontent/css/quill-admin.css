@@ -45,6 +45,11 @@
 .quill-field .ql-tooltip a.ql-action::after { content: 'Изменить'; }
 .quill-field .ql-tooltip.ql-editing a.ql-action::after { content: 'Сохранить'; }
 .quill-field .ql-tooltip a.ql-remove::before { content: 'Удалить'; }
+.quill-field__link-error:not([hidden]) {
+  display: block;
+  margin-top: 6px;
+  color: #a52d2d;
+}
 .quill-field .ql-picker.ql-header .ql-picker-label::before,
 .quill-field .ql-picker.ql-header .ql-picker-item::before { content: 'Обычный текст'; }
 .quill-field .ql-picker.ql-header [data-value="2"]::before { content: 'Заголовок 2'; }
