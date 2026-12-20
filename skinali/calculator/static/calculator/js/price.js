@@ -337,7 +337,11 @@
         update();
     });
     form.querySelectorAll('.price-hint').forEach((hint) => {
-        hint.addEventListener('toggle', () => { if (hint.open) positionHint(hint); });
+        // Событие toggle может прийти уже после первого кадра.
+        const observer = new MutationObserver(() => {
+            if (hint.open) positionHint(hint);
+        });
+        observer.observe(hint, { attributeFilter: ['open'] });
         hint.addEventListener('pointerenter', (event) => {
             if (event.pointerType === 'mouse') hint.open = true;
         });

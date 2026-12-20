@@ -126,13 +126,40 @@
 .price-stairs .site-form-control { padding-inline: 8px; }
 .price-stairs .price-select > select { padding-inline-end: 24px; }
 .price-stairs .price-select::after { inset-inline-end: 7px; }
-.price-hint { --price-hint-gap: 8px; position: relative; flex: 0 0 22px; width: 22px; font-size: 13px; }
+.price-hint {
+    --price-hint-gap: 8px;
+    --price-hint-border: #6f8a68;
+    --price-hint-fill: #e7eee2;
+    position: relative;
+    flex: 0 0 22px;
+    width: 22px;
+    font-size: 13px;
+}
 .price-hint > summary { position: relative; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 22px; height: 22px; border: 1px solid #c9cbc4; border-radius: 50%; background: #fbfaf6; color: #6d736c; font-weight: 500; line-height: 1; list-style: none; cursor: pointer; }
 .price-hint > summary::after { position: absolute; inset: -5px; content: ''; }
 .price-hint > summary::-webkit-details-marker { display: none; }
 .price-hint > summary::marker { content: ''; }
 .price-hint__text { position: absolute; z-index: 20; bottom: calc(100% + var(--price-hint-gap)); left: 0; box-sizing: border-box; width: 280px; max-width: calc(100vw - 16px); margin: 0; padding: 12px 14px; border: 1px solid; border-radius: 12px; box-shadow: 0 4px 16px rgba(31, 35, 31, .08); font-size: 14px; font-weight: 400; line-height: 1.5; overflow-wrap: anywhere; }
-.price-hint[open] > summary, .price-hint__text { border-color: #6f8a68; background: #e7eee2; color: #5d7757; }
+.price-hint[open] > summary, .price-hint__text { border-color: var(--price-hint-border); background: var(--price-hint-fill); color: #5d7757; }
+.price-hint__arrow {
+    position: absolute;
+    z-index: 21;
+    bottom: calc(100% + var(--price-hint-gap) - 7px);
+    left: 50%;
+    width: 16px;
+    height: 8px;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+.price-hint__arrow::before,
+.price-hint__arrow::after {
+    position: absolute;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    content: '';
+}
+.price-hint__arrow::before { inset: 0; background: var(--price-hint-border); }
+/* Заливка перекрывает нижнюю рамку в месте стыка со стрелкой. */
+.price-hint__arrow::after { inset: -1px 1.5px 1.4px; background: var(--price-hint-fill); }
 @media (hover: hover) {
     .price-hint > summary { cursor: help; }
     .price-hint__text::after { position: absolute; top: 100%; inset-inline: 0; height: var(--price-hint-gap); content: ""; }

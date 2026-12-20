@@ -3,7 +3,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'sitecontent/css/price-tables.css' %}">
-<link rel="stylesheet" href="{% static 'calculator/css/price.css' %}?rev=38">
+<link rel="stylesheet" href="{% static 'calculator/css/price.css' %}?rev=39">
 {% endblock %}
 
 {% block content %}
@@ -166,7 +166,7 @@
         </div>
     </template>
     <script src="{% static 'calculator/js/price-engine.js' %}?rev=5" defer></script>
-    <script src="{% static 'calculator/js/price.js' %}?rev=9" defer></script>
+    <script src="{% static 'calculator/js/price.js' %}?rev=10" defer></script>
     {% else %}
     <div class="price-card"><p>Сейчас стоимость можно уточнить у нас. Поможем подобрать стекло, оформление и необходимые услуги.</p><a class="price-button price-button--primary" href="{% url 'about' %}">Узнать стоимость</a></div>
     {% endif %}
