@@ -42,6 +42,20 @@
         }
     }
 
+    function hintOutline(width, height, center) {
+        // Середина обводки толщиной 1 px проходит в полупикселе от края.
+        const right = width - 0.5;
+        const bottom = height - 0.5;
+        const corner = Math.max(1, Math.min(12, center - 8, width - center - 8));
+        const arc = `A ${corner - 0.5} ${corner - 0.5} 0 0 1`;
+        // Скруглённая стрелка занимает 16 px нижней стороны и выступает на 7 px.
+        return `M ${corner} 0.5 H ${width - corner} ${arc} ${right} ${corner}
+                V ${height - corner} ${arc} ${width - corner} ${bottom}
+                H ${center + 8} q -1 0 -2 1 l -5 5.5 q -1 1 -2 0 l -5 -5.5 q -1 -1 -2 -1
+                H ${corner} ${arc} 0.5 ${height - corner}
+                V ${corner} ${arc} ${corner} 0.5 Z`;
+    }
+
     function positionHint(hint) {
         const text = hint.querySelector('.price-hint__text');
         const card = hint.closest('.price-card').getBoundingClientRect();
@@ -50,10 +64,13 @@
         const leftLimit = Math.max(inset, card.left + inset);
         const rightLimit = Math.min(document.documentElement.clientWidth, card.right) - inset;
         text.style.maxWidth = `${Math.max(0, rightLimit - leftLimit)}px`;
-        const width = text.getBoundingClientRect().width;
+        const {width, height} = text.getBoundingClientRect();
+        if (!width || !height) return;
         const centered = anchor.left + (anchor.width - width) / 2;
         const left = Math.max(leftLimit, Math.min(centered, rightLimit - width));
         text.style.left = `${left - anchor.left}px`;
+        const center = anchor.left + anchor.width / 2 - left;
+        text.querySelector('.price-hint__shape path').setAttribute('d', hintOutline(width, height, center));
     }
 
     function revealSelectPicker(event) {
@@ -337,11 +354,14 @@
         update();
     });
     form.querySelectorAll('.price-hint').forEach((hint) => {
-        // Событие toggle может прийти уже после первого кадра.
-        const observer = new MutationObserver(() => {
+        const reposition = () => {
             if (hint.open) positionHint(hint);
-        });
-        observer.observe(hint, { attributeFilter: ['open'] });
+        };
+        // Событие toggle может прийти уже после первого кадра.
+        new MutationObserver(reposition).observe(hint, {attributeFilter: ['open']});
+        if ('ResizeObserver' in window) {
+            new ResizeObserver(reposition).observe(hint.querySelector('.price-hint__text'));
+        }
         hint.addEventListener('pointerenter', (event) => {
             if (event.pointerType === 'mouse') hint.open = true;
         });

@@ -19,7 +19,8 @@
   line-height: var(--article-line-height);
   overflow-wrap: anywhere;
 }
-.article-content p { margin: 0 0 1em; }
+.article-content p { margin: 0; }
+.article-content p:empty { min-height: 1lh; }
 .article-content h2, .article-content h3, .article-content h4,
 .quill-field .ql-editor :where(h2, h3, h4) {
   font-family: var(--article-font);
@@ -55,6 +56,15 @@
 .article-content .ql-size-small { font-size: .85em; }
 .article-content .ql-size-large { font-size: 1.25em; }
 .article-content .ql-size-huge { font-size: 1.6em; }
+.article-content li :is(ul, ol) { line-height: var(--article-line-height); }
+.article-content .ql-lineheight-50 { line-height: 0.5; }
+.article-content .ql-lineheight-75 { line-height: 0.75; }
+.article-content .ql-lineheight-100 { line-height: 1; }
+.article-content .ql-lineheight-115 { line-height: 1.15; }
+.article-content .ql-lineheight-125 { line-height: 1.25; }
+.article-content .ql-lineheight-150 { line-height: 1.5; }
+.article-content .ql-lineheight-175 { line-height: 1.75; }
+.article-content .ql-lineheight-200 { line-height: 2; }
 .article-content .ql-align-center { text-align: center; }
 .article-content .ql-align-right { text-align: right; }
 .article-content .ql-align-justify { text-align: justify; }

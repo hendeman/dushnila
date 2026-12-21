@@ -1,7 +1,27 @@
 .quill-field { --quill-editor-height: 350px; width: min(100%, 900px); min-width: 0; }
 .quill-field [data-quill-editor] { min-height: var(--quill-editor-height); background: #fff; }
 .quill-field .ql-editor { min-height: var(--quill-editor-height); padding: 20px; }
-.quill-field .ql-toolbar { background: #f5f2e9; }
+.quill-field .ql-toolbar,
+.quill-field .ql-toolbar .ql-formats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 6px;
+}
+.quill-field .ql-toolbar { column-gap: 4px; background: #f5f2e9; }
+.quill-field .ql-toolbar .ql-formats { margin-right: 0; }
+.quill-field .ql-toolbar::after,
+.quill-field .ql-formats::after { display: none; }
+.quill-field .ql-toolbar button { width: 24px; padding-inline: 3px; }
+.quill-field .ql-picker:not(.ql-color-picker):not(.ql-icon-picker) {
+  width: max-content;
+  min-width: 120px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.quill-field .ql-picker:not(.ql-color-picker):not(.ql-icon-picker) .ql-picker-label {
+  padding-inline: 4px 18px;
+}
 .quill-field__summary:not([hidden]) {
   display: flex;
   flex-wrap: wrap;
@@ -45,7 +65,20 @@
 .quill-field .ql-tooltip a.ql-action::after { content: 'Изменить'; }
 .quill-field .ql-tooltip.ql-editing a.ql-action::after { content: 'Сохранить'; }
 .quill-field .ql-tooltip a.ql-remove::before { content: 'Удалить'; }
-.quill-field__link-error:not([hidden]) {
+.quill-field .ql-tooltip .quill-field__link-window,
+.quill-field .ql-tooltip .quill-field__link-error { display: none; }
+.quill-field .ql-tooltip.ql-editing .quill-field__link-window {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  min-width: 0;
+  padding: 8px 0 0;
+  color: #444;
+  cursor: pointer;
+}
+.quill-field .quill-field__link-window input[type="checkbox"] { margin: 0; }
+.quill-field .ql-tooltip.ql-editing .quill-field__link-error:not([hidden]) {
   display: block;
   margin-top: 6px;
   color: #a52d2d;
@@ -64,6 +97,8 @@
 .quill-field .ql-picker.ql-size [data-value="small"]::before { content: 'Маленький'; }
 .quill-field .ql-picker.ql-size [data-value="large"]::before { content: 'Крупный'; }
 .quill-field .ql-picker.ql-size [data-value="huge"]::before { content: 'Очень крупный'; }
+.quill-field .ql-lineheight .ql-picker-label::before { content: 'Интервал'; }
+.quill-field .ql-lineheight .ql-picker-label[data-value]::before { content: 'Интервал ' attr(data-label); }
 .quill-field .ql-color .ql-picker-item[data-value="ink"] { background: #1f231f !important; }
 .quill-field .ql-color .ql-picker-item[data-value="muted"] { background: #62685f !important; }
 .quill-field .ql-color .ql-picker-item[data-value="green"] { background: #496b44 !important; }

@@ -1,6 +1,7 @@
 <div class="quill-field" data-quill-field
      data-placeholder="{{ widget.placeholder }}"{% if widget.upload_url %} data-upload-url="{{ widget.upload_url }}"{% endif %}
      data-bare-link-pattern="{{ widget.bare_link_pattern }}"
+     data-line-heights="{{ widget.line_heights }}"
      data-fonts="{{ widget.fonts }}" data-colors="{{ widget.colors }}" data-backgrounds="{{ widget.backgrounds }}">
   {% include 'django/forms/widgets/textarea.html' %}
   {% if widget.dialog_title %}

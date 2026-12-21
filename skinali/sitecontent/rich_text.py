@@ -13,6 +13,7 @@ MAX_ARTICLE_HTML_LENGTH = 200_000
 EDITOR_FONTS = ('arial', 'georgia', 'monospace')
 EDITOR_COLORS = ('ink', 'muted', 'green', 'red', 'blue')
 EDITOR_BACKGROUNDS = ('yellow', 'green', 'blue', 'pink', 'orange')
+EDITOR_LINE_HEIGHTS = ('50', '75', '100', '115', '125', '150', '175', '200')
 EDITOR_BARE_LINK_PATTERN = r'^(?:[a-z0-9-]+\.)+(?:[a-z]{2,}|xn--[a-z0-9-]+)(?=[/?#]|$)'
 EDITOR_CLASSES = {
     *(f'ql-font-{value}' for value in EDITOR_FONTS),
@@ -22,6 +23,7 @@ EDITOR_CLASSES = {
     *(f'ql-align-{value}' for value in ('center', 'right', 'justify')),
     *(f'ql-indent-{value}' for value in range(1, 9)),
 }
+EDITOR_BLOCK_CLASSES = EDITOR_CLASSES | {f'ql-lineheight-{value}' for value in EDITOR_LINE_HEIGHTS}
 
 
 def article_image_name(url):
@@ -37,7 +39,10 @@ def article_image_name(url):
 
 def _filter_attribute(tag, attribute, value):
     if attribute == 'class':
-        return ' '.join(item for item in value.split() if item in EDITOR_CLASSES) or None
+        allowed = EDITOR_BLOCK_CLASSES if tag in {'p', 'h2', 'h3', 'h4', 'li', 'blockquote'} else EDITOR_CLASSES
+        return ' '.join(item for item in value.split() if item in allowed) or None
+    if tag == 'a' and attribute == 'target':
+        return '_blank' if value == '_blank' else None
     if tag == 'img' and attribute == 'src':
         return value if article_image_name(value) else None
     if tag == 'a' and attribute == 'href':
@@ -72,7 +77,7 @@ def sanitize_article_html(value):
 def sanitize_editor_html(value, *, allow_images=False):
     tags = {'p', 'span', 'br', 'h2', 'h3', 'h4', 'strong', 'em', 'u', 's', 'ol', 'ul', 'li',
             'blockquote', 'a', 'sub', 'sup'}
-    attributes = {'*': {'class'}, 'a': {'href', 'title'}}
+    attributes = {'*': {'class'}, 'a': {'href', 'title', 'target'}}
     if allow_images:
         tags.add('img')
         attributes['img'] = {'src', 'alt'}

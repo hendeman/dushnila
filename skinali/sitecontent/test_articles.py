@@ -19,7 +19,7 @@ from PIL import Image
 from .article_media import prepare_article_image
 from .forms import ArticleAdminForm
 from .models import Article, ArticleImage, SitePage
-from .rich_text import EDITOR_BACKGROUNDS, MAX_ARTICLE_HTML_LENGTH, sanitize_article_html
+from .rich_text import EDITOR_BACKGROUNDS, EDITOR_LINE_HEIGHTS, MAX_ARTICLE_HTML_LENGTH, sanitize_article_html
 from .widgets import QuillWidget
 
 
@@ -103,9 +103,26 @@ class ArticleSanitizationTests(TestCase):
         self.assertIn('class="ql-align-center"', clean)
         self.assertNotIn('evil', clean)
         self.assertIn('ql-font-georgia ql-color-green ql-size-large', clean)
+        self.assertIn('target="_blank"', clean)
         self.assertIn('rel="noopener noreferrer"', clean)
         self.assertIn(f'src="/media/articles/content/{name}.jpg"', clean)
         self.assertEqual(sanitize_article_html(clean), clean)
+
+    def test_only_blank_target_is_allowed_and_links_keep_protective_rel(self):
+        for target in ('_self', '_top', '_parent', 'frame', ''):
+            with self.subTest(target=target):
+                clean = sanitize_article_html(f'<a href="/price/" target="{target}" rel="opener">Цена</a>')
+                self.assertEqual(clean, '<a href="/price/" rel="noopener noreferrer">Цена</a>')
+
+    def test_line_height_is_limited_to_presets_on_blocks(self):
+        for height in EDITOR_LINE_HEIGHTS:
+            with self.subTest(height=height):
+                value = f'<p class="ql-align-center ql-lineheight-{height}">Текст</p>'
+                self.assertEqual(sanitize_article_html(value), value)
+        self.assertEqual(sanitize_article_html(
+            '<p class="ql-lineheight-999" style="line-height:20">'
+            '<span class="ql-lineheight-150 ql-color-green">Текст</span></p>'
+        ), '<p><span class="ql-color-green">Текст</span></p>')
 
     def test_normalizes_bare_web_addresses_and_preserves_site_paths(self):
         for entered, expected in (
@@ -460,6 +477,7 @@ class ArticleAdminTests(ArticleTestCase):
         self.assertContains(response, self.upload_url)
         self.assertContains(response, 'data-fonts="arial,georgia,monospace"')
         self.assertContains(response, 'data-backgrounds="yellow,green,blue,pink,orange"')
+        self.assertContains(response, 'data-line-heights="50,75,100,115,125,150,175,200"')
         self.assertNotContains(response, 'cdn.jsdelivr.net')
         html = QuillWidget().render('body', '<script>bad()</script><p>Текст</p>', {'id': 'id_body'})
         self.assertNotIn('bad()', html)

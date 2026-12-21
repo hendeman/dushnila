@@ -46,6 +46,7 @@ class CalculatorHintTests(CalculationFixture, TestCase):
                 self.clear_hints(value)
                 response = self.client.get(reverse('price'))
                 self.assertNotContains(response, '<details class="price-hint"')
+                self.assertNotContains(response, 'class="price-hint__shape"')
                 self.assertEqual(response.context['calculator_config']['panels_hint'], '')
                 self.assertTrue(all(not item['hint'] for item in response.context['calculator_config']['services']))
 
@@ -92,6 +93,8 @@ class CalculatorHintTests(CalculationFixture, TestCase):
         CalculatorTariffs.objects.update(glass_type_hint=text)
         self.settings.services.filter(code='measurement').update(hint=text)
         response = self.client.get(reverse('price'))
+        self.assertContains(response, '<svg class="price-hint__shape" aria-hidden="true" focusable="false"><path /></svg>',
+                            count=2, html=True)
         self.assertContains(response, '<p><strong>Жирный</strong> <em>курсив</em></p>', count=2)
         self.assertContains(response, '<ul><li>Пункт</li></ul>', count=2)
         self.assertContains(response, '<a href="/about/" rel="noopener noreferrer">Контакты</a>', count=2)
@@ -172,13 +175,19 @@ class CalculatorHintTests(CalculationFixture, TestCase):
     def test_decoration_hint_link_without_scheme_is_saved_and_clickable(self):
         self.client.force_login(self.owner)
         data = admin_tests.CalculatorAdminTests.settings_data(
-            self, decoration_type_hint='<p>УФ-печать <a href="odium.by/skinali/">изображения</a></p>',
+            self, decoration_type_hint=(
+                '<p class="ql-lineheight-125">УФ-печать '
+                '<a href="odium.by/skinali/" target="_blank">изображения</a></p>'
+            ),
         )
         self.assertEqual(self.client.post(self.tariffs_url, data).status_code, 302)
         self.settings.refresh_from_db()
-        link = '<a href="https://odium.by/skinali/" rel="noopener noreferrer">изображения</a>'
-        self.assertIn(link, self.settings.decoration_type_hint)
-        self.assertContains(self.client.get(reverse('price')), link)
+        hint = (
+            '<p class="ql-lineheight-125">УФ-печать '
+            '<a href="https://odium.by/skinali/" target="_blank" rel="noopener noreferrer">изображения</a></p>'
+        )
+        self.assertHTMLEqual(self.settings.decoration_type_hint, hint)
+        self.assertContains(self.client.get(reverse('price')), hint, html=True)
 
     def test_hint_preview_keeps_line_breaks_and_renders_markup_as_plain_text(self):
         widget = CalculatorHintWidget(attrs={'id': 'id_hint', 'rows': 3, 'cols': 60})
