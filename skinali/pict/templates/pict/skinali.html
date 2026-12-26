@@ -3,7 +3,7 @@
 
 {% block extra_head %}
   {% if not is_search %}
-    <link rel="preload" as="script" href="{% static 'skinali/js/mobile-filters.js' %}?rev=4">
+    <link rel="preload" as="script" href="{% static 'skinali/js/mobile-filters.js' %}?rev=5">
   {% endif %}
 {% endblock %}
 
@@ -83,21 +83,44 @@
 {% include 'pict/includes/category_navigation.html' with categories=list_cat selected_category=selected_category color_query=color_query %}
 {% include 'pict/includes/color_filter_navigation.html' %}
 
-<nav class="list-pages-tags" aria-labelledby="popular-tags-title">
-  <h2 class="list-pages-tags__title" id="popular-tags-title">Популярные теги:</h2>
-  <ul>
-        {% for p in list_tag %}
-            <li class="page-num">
-                <a href="{{ p.get_absolute_url }}">{{ p.tag }}</a>
-            </li>
+{% if selected_category or selected_color_options %}
+  <p class="catalog-filter-summary">
+    {% if selected_category %}
+      <span class="catalog-filter-summary__category">
+        <strong class="catalog-filter-summary__label">Категория:</strong> «{{ selected_category }}»
+      </span>
+    {% endif %}
+    {% if selected_color_options %}
+      <span class="catalog-filter-summary__colors">
+        <strong class="catalog-filter-summary__label">Цвет:</strong>
+        {% for option in selected_color_options %}
+          <a class="catalog-filter-summary__chip"
+             href="{{ option.toggle_url }}"
+             aria-label="Убрать цвет: {{ option.color }}">
+            <span class="catalog-filter-summary__sample"
+                  style="--color-option-fill: {{ option.color.slug_color }};"
+                  aria-hidden="true"></span>
+            <span>{{ option.color }}</span>
+            <span class="catalog-filter-summary__remove" aria-hidden="true"></span>
+          </a>
         {% endfor %}
-  </ul>
-</nav>
+      </span>
+    {% endif %}
+    <a class="catalog-filter-summary__reset" href="{% url 'skinali' %}">Сбросить фильтр</a>
+  </p>
+{% endif %}
 
-{% if selected_colors %}
-  <p class="catalog-filter-summary">{{ cat_name }}. Выбранные цвета: {{ selected_color_names }}</p>
-{% elif cat_name != title and not catalog_intro %}
-  <p class="catalog-filter-summary">{{ cat_name }}</p>
+{% if list_tag %}
+  <nav class="list-pages-tags" aria-labelledby="popular-tags-title">
+    <h2 class="list-pages-tags__title" id="popular-tags-title">Популярные теги:</h2>
+    <ul>
+      {% for tag in list_tag %}
+        <li class="page-num">
+          <a href="{{ tag.get_absolute_url }}">{{ tag.tag }}</a>
+        </li>
+      {% endfor %}
+    </ul>
+  </nav>
 {% endif %}
 
 {% endif %}
@@ -132,7 +155,7 @@
   {% include 'pict/includes/paginator.html' %}
 {% endif %}
 
-<script src="{% static 'skinali/js/mobile-filters.js' %}?rev=4" {% if is_search %}defer{% else %}data-restore-scroll-early{% endif %}></script>
+<script src="{% static 'skinali/js/mobile-filters.js' %}?rev=5" {% if is_search %}defer{% else %}data-restore-scroll-early{% endif %}></script>
 <script src="{% static 'skinali/js/search-form.js' %}" defer></script>
 
 {% endblock %}

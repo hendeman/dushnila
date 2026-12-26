@@ -292,7 +292,7 @@ class ColorFilterMixin:
             if color_slug in color_by_slug
         )
         selected_color_set = set(selected_color_slugs)
-        color_options = []
+        color_options_by_slug = {}
         for color in color_list:
             is_selected = color.slug_color in selected_color_set
             if is_selected:
@@ -309,19 +309,22 @@ class ColorFilterMixin:
             else:
                 toggle_url = ''
                 can_toggle = False
-            color_options.append({
+            color_options_by_slug[color.slug_color] = {
                 'color': color,
                 'is_selected': is_selected,
                 'can_toggle': can_toggle,
                 'toggle_url': toggle_url,
-            })
+            }
 
         color_query = self.build_color_query(selected_color_slugs)
         return {
             'col': selected_color_slugs[0] if len(selected_color_slugs) == 1 else '',
             'col_ru': selected_colors[0] if len(selected_colors) == 1 else '',
             'color_list': color_list,
-            'color_options': color_options,
+            'color_options': list(color_options_by_slug.values()),
+            'selected_color_options': tuple(
+                color_options_by_slug[color.slug_color] for color in selected_colors
+            ),
             'selected_color_slugs': selected_color_slugs,
             'selected_colors': selected_colors,
             'selected_color_names': ', '.join(str(color) for color in selected_colors),
@@ -394,11 +397,14 @@ class SkinaliMix(ColorFilterMixin, FavoritesContextMixin, ListView):
         )
 
     def get_popular_tags(self):
-        publication_filter = Q(tags__is_published=True)
+        picture_filter = Q(tags__is_published=True)
+        category = self.get_route_category()
+        if category is not None:
+            picture_filter &= Q(tags__cat=category)
 
-        return TagPict.objects.annotate(
-            total=Count('tags', filter=publication_filter, distinct=True)
-        ).filter(total__gt=0).order_by('-total', 'tag')[:10]
+        return TagPict.objects.filter(picture_filter).annotate(
+            total=Count('tags', distinct=True)
+        ).order_by('-total', 'tag')[:10]
 
     @staticmethod
     def get_catalog_categories():
