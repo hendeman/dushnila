@@ -531,10 +531,10 @@ ul.mainmenu li > [aria-current="page"],
 .catalog-filter-summary__colors {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: center;
 }
 
 .catalog-filter-summary {
+	align-items: baseline;
 	min-height: 28.8px;
 	gap: 7px 20px;
 	margin: 0;
@@ -548,6 +548,7 @@ ul.mainmenu li > [aria-current="page"],
 }
 
 .catalog-filter-summary__colors {
+	align-items: center;
 	gap: 8px;
 }
 

@@ -353,9 +353,16 @@
         }
         update();
     });
+    let autoOpenedServiceHint = null;
     form.querySelectorAll('.price-hint').forEach((hint) => {
+        const checkbox = hint.closest('[data-service-id]')?.querySelector('.price-checkbox');
+        checkbox?.addEventListener('change', () => {
+            hint.open = checkbox.checked;
+            if (checkbox.checked) autoOpenedServiceHint = hint;
+        });
         const reposition = () => {
             if (hint.open) positionHint(hint);
+            else if (autoOpenedServiceHint === hint) autoOpenedServiceHint = null;
         };
         // Событие toggle может прийти уже после первого кадра.
         new MutationObserver(reposition).observe(hint, {attributeFilter: ['open']});
@@ -373,6 +380,12 @@
                 || (!event.pointerType && event.detail > 0 && window.matchMedia('(hover: hover)').matches);
             if (mouseClick) event.preventDefault();
         });
+    });
+    document.addEventListener('pointerdown', (event) => {
+        if (autoOpenedServiceHint && !autoOpenedServiceHint.contains(event.target)) {
+            autoOpenedServiceHint.open = false;
+            autoOpenedServiceHint = null;
+        }
     });
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') return;

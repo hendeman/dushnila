@@ -97,10 +97,22 @@ async function main() {
         })[selector] ?? null,
     });
     orderForm.closest = () => dialog;
+    const serviceCheckbox = element({checked: false});
+    const hintSummary = element();
+    const serviceRow = {querySelector: selector => selector === '.price-checkbox' ? serviceCheckbox : null};
+    const serviceHint = element({
+        open: false,
+        closest: selector => selector === '[data-service-id]' ? serviceRow : null,
+        querySelector: selector => selector === 'summary' ? hintSummary : null,
+        contains: target => target === hintSummary,
+    });
     const inputs = () => panels.children.flatMap(row => row.querySelectorAll('input'));
     const form = element({
-        elements: {}, querySelector: () => share,
-        querySelectorAll: selector => ['input, select', 'input[type="number"][max]:not(:disabled)'].includes(selector) ? inputs() : [],
+        elements: {use_service_1: serviceCheckbox}, querySelector: () => share,
+        querySelectorAll: selector => {
+            if (selector === '.price-hint') return [serviceHint];
+            return ['input, select', 'input[type="number"][max]:not(:disabled)'].includes(selector) ? inputs() : [];
+        },
     });
     const amount = element({
         clientWidth: 500, style: {removeProperty() {}, setProperty() {}},
@@ -131,15 +143,17 @@ async function main() {
         timers.delete(pending[0]);
         pending[1].callback();
     };
+    const documentListeners = {};
     const context = vm.createContext({
         Intl, AbortController, Event: class { constructor(type) { this.type = type; } },
         CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
+        MutationObserver: class { observe() {} },
         FormData: class { constructor() { this.url = orderUrl.value; this.name = name.value; this.phone = phone.value; } },
         document: {
             getElementById: id => nodes[id] ?? null,
             querySelector: selector => selector === 'meta[name="csrf-token"]' ? {content: 'csrf-token'} : null,
             querySelectorAll: selector => selector === '[data-contact-form]' ? [orderForm] : selector === '.contact-dialog' ? [dialog] : [],
-            addEventListener() {},
+            addEventListener(type, listener) { documentListeners[type] = listener; },
             dispatchEvent: event => toasts.push(event.detail),
         },
         window: {addEventListener() {}, setTimeout: setTimer, clearTimeout: clearTimer},
@@ -309,11 +323,28 @@ async function main() {
     assert.equal(timers.size, 0);
     assert.equal(toasts.length, 0);
 
+    const chooseService = (checked) => {
+        serviceCheckbox.checked = checked;
+        serviceCheckbox.dispatchEvent({type: 'change'});
+    };
+    chooseService(true);
+    assert.equal(serviceHint.open, true);
+    documentListeners.pointerdown({target: hintSummary});
+    assert.equal(serviceHint.open, true);
+    documentListeners.pointerdown({target: order});
+    assert.equal(serviceHint.open, false);
+    chooseService(true);
+    assert.equal(serviceHint.open, true);
+    chooseService(false);
+    assert.equal(serviceHint.open, false);
+
     panels.children = [];
     nodes['price-initial-input'] = {textContent: JSON.stringify({
-        panels: [{width: '1000', height: '1000'}], glass_type: 2, decoration_type: 1, services: [],
+        panels: [{width: '1000', height: '1000'}], glass_type: 2, decoration_type: 1, services: [{id: 1}],
     })};
     vm.runInContext(priceScript, context);
+    assert.equal(serviceCheckbox.checked, true);
+    assert.equal(serviceHint.open, false);
     assert.equal(nodes['price-glass_type'].querySelector('input:checked').value, '2');
     assert.equal(nodes['price-total'].textContent, '230');
     const firstGlass = nodes['price-glass_type'].querySelectorAll('input')[0];
