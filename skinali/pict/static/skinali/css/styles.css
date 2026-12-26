@@ -2291,6 +2291,11 @@ ul.mainmenu li > [aria-current="page"],
     text-align: center;
 	font-size: 0;
 }
+
+#catalog-gallery {
+	scroll-margin-top: 132px;
+}
+
 .item-block {
     display: inline-block;
 	position: relative;
@@ -4492,6 +4497,10 @@ background-color: coral;
 }
 
 @media (max-width: 600px) {
+	#catalog-gallery {
+		scroll-margin-top: 148px;
+	}
+
 	.site-navigation-favorites > :is(a, [aria-current="page"]) {
 		min-width: 44px;
 		justify-content: center;

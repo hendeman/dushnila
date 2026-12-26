@@ -1,6 +1,6 @@
 {% load thumbnail %}
 <a class="catalog-thumbnail{% if gallery_link_class %} {{ gallery_link_class }}{% endif %}"
-   data-fancybox="{% if show_catalog_favorite or use_catalog_modal %}catalog-gallery{% else %}gallery{% endif %}"
+   data-fancybox="{% if show_catalog_favorite or use_catalog_modal %}catalog-images{% else %}gallery{% endif %}"
    {% if show_catalog_favorite or use_catalog_modal %}
    data-src="{% url 'pict_large_preview' slug=p.slug %}"
    data-type="image"

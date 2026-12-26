@@ -10,7 +10,7 @@
 	{% if meta_robots %}<meta name="robots" content="{{ meta_robots }}">{% endif %}
 	{% block structured_data %}{% endblock %}
 	<meta name="csrf-token" content="{{ csrf_token }}">
-    <link type="text/css" href="{% static 'skinali/css/styles.css' %}?rev=62" rel="stylesheet" />
+    <link type="text/css" href="{% static 'skinali/css/styles.css' %}?rev=63" rel="stylesheet" />
 	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 	<link rel="shortcut icon" href="{% static 'skinali/images/logo.ico' %}" type="image/x-icon"/>
     <link type="text/css" href="{% static 'skinali/css/fancybox.css' %}" rel="stylesheet" />
@@ -229,7 +229,8 @@
     <script src="{% static 'skinali/js/catalog-thumbnail-tooltips.js' %}?rev=2" defer></script>
     <script src="{% static 'skinali/js/fancybox.js' %}"></script>
     <script>
-      Fancybox.bind('[data-fancybox="catalog-gallery"]', {
+      // Имя группы отличается от якоря пагинации #catalog-gallery.
+      Fancybox.bind('[data-fancybox="catalog-images"]', {
         mainClass: 'catalog-gallery-modal',
         idle: false,
         showClass: false,

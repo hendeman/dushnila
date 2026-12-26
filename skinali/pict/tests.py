@@ -245,7 +245,7 @@ class PopularTagsTests(TestCase):
             html=True,
         )
         self.assertNotContains(response, 'class="catalog-filter-summary__colors"')
-        self.assertContains(response, 'data-fancybox="catalog-gallery"')
+        self.assertContains(response, 'data-fancybox="catalog-images"')
         self.assertContains(response, 'data-caption-template="catalog-gallery-caption-')
         self.assertContains(response, 'data-caption="Описание изображения 100"')
         self.assertContains(
@@ -1148,7 +1148,25 @@ class TagPageAndSitemapTests(TestCase):
 
         self.assertEqual(list(response.context['object_list']), [self.picture])
         self.assertEqual(response.context['selected_color_slugs'], ('red', 'blue'))
-        self.assertContains(response, 'Выбранные цвета: Красный, Синий')
+        tag_url = self.tag.get_absolute_url()
+        for color, remaining in ((self.red, self.blue), (self.blue, self.red)):
+            self.assertContains(
+                response,
+                '<a class="catalog-filter-summary__chip" '
+                f'href="{tag_url}?color={remaining.slug_color}" aria-label="Убрать цвет: {color}">'
+                '<span class="catalog-filter-summary__sample" '
+                f'style="--color-option-fill: {color.slug_color};" aria-hidden="true"></span> '
+                f'<span>{color}</span> '
+                '<span class="catalog-filter-summary__remove" aria-hidden="true"></span>'
+                '</a>',
+                html=True,
+            )
+        self.assertContains(
+            response,
+            f'<a class="catalog-filter-summary__reset" href="{tag_url}">Сбросить фильтр</a>',
+            count=1,
+            html=True,
+        )
         self.assertContains(response, 'aria-label="Фильтр по цвету"')
         self.assertContains(response, 'id="mobile-color-filter"')
         self.assertContains(response, 'src="/static/skinali/js/mobile-filters.js')
@@ -1189,7 +1207,10 @@ class TagPageAndSitemapTests(TestCase):
         self.assertEqual(first_page.context['paginator'].num_pages, 2)
         self.assertEqual(len(first_page.context['object_list']), 1)
         self.assertEqual(len(second_page.context['object_list']), 1)
-        self.assertContains(first_page, '?page=2&amp;color=red')
+        self.assertContains(first_page, '?page=2&amp;color=red#catalog-gallery')
+        self.assertContains(second_page, 'id="catalog-gallery"', count=1)
+        self.assertRegex(second_page.content.decode(), r'<a\b[^>]*\bdata-fancybox="catalog-images"')
+        self.assertNotContains(second_page, 'data-fancybox="catalog-gallery"')
         self.assertEqual(second_page.context['selected_color_slugs'], ('red',))
 
     def test_category_page_uses_managed_seo_content(self):
@@ -1238,6 +1259,17 @@ class TagPageAndSitemapTests(TestCase):
             html=True,
         )
         self.assertNotContains(response, 'class="container catalog-gallery"')
+        self.assertNotContains(response, 'class="catalog-filter-summary"')
+        filtered_response = self.client.get(self.empty_tag.get_absolute_url(), {'color': 'red'})
+        self.assertContains(filtered_response, 'Для этого тега нет изображений с выбранным сочетанием цветов.')
+        self.assertContains(
+            filtered_response,
+            f'<a class="catalog-filter-summary__reset" href="{self.empty_tag.get_absolute_url()}">'
+            'Сбросить фильтр</a>',
+            count=1,
+            html=True,
+        )
+        self.assertNotContains(filtered_response, 'Сбросить цвета')
         self.assertEqual(
             self.client.get('/tag/missing-tag/').status_code,
             404,
@@ -2078,11 +2110,15 @@ class SitePageSeoTests(TestCase):
 
 class PaginatorTemplateTests(SimpleTestCase):
     @staticmethod
-    def render_paginator(page_number, num_pages, col_tag=''):
+    def render_paginator(page_number, num_pages, col_tag='', pagination_fragment=''):
         page_obj = Paginator(range(num_pages), 1).page(page_number)
         return render_to_string(
             'pict/includes/paginator.html',
-            {'page_obj': page_obj, 'col_tag': col_tag},
+            {
+                'page_obj': page_obj,
+                'col_tag': col_tag,
+                'pagination_fragment': pagination_fragment,
+            },
         )
 
     @staticmethod
@@ -2170,14 +2206,15 @@ class PaginatorTemplateTests(SimpleTestCase):
 
     def test_every_link_preserves_active_query_parameters(self):
         query = '&q=%D0%BC%D0%BE%D1%80%D0%B5&color=red&color=blue&skinali_type=print&category=nature'
-        html = self.render_paginator(5, 181, col_tag=query)
-        hrefs = re.findall(r'href="([^"]+)"', html)
+        for fragment in ('', '#catalog-gallery'):
+            with self.subTest(fragment=fragment):
+                html = self.render_paginator(5, 181, col_tag=query, pagination_fragment=fragment)
+                hrefs = re.findall(r'href="([^"]+)"', html)
 
-        self.assertEqual(len(hrefs), 7)
-        for href in hrefs:
-            with self.subTest(href=href):
-                self.assertTrue(href.endswith(escape(query)))
-                self.assertIn('&amp;', href)
+                self.assertEqual(len(hrefs), 7)
+                for href in hrefs:
+                    self.assertTrue(href.endswith(f'{escape(query)}{fragment}'))
+                    self.assertIn('&amp;', href)
 
     def test_single_or_empty_page_has_no_navigation(self):
         for num_pages in (0, 1):
@@ -2485,6 +2522,8 @@ class CatalogSearchTests(TestCase):
         self.assertEqual(len(first_page.context['object_list']), 30)
         self.assertEqual(len(second_page.context['object_list']), 1)
         self.assertIn('q=%D0%BE%D0%BA%D0%B5%D0%B0%D0%BD', first_page.context['col_tag'])
+        self.assertContains(first_page, 'href="?page=2&amp;q=%D0%BE%D0%BA%D0%B5%D0%B0%D0%BD#catalog-gallery"')
+        self.assertContains(second_page, 'id="catalog-gallery"', count=1)
 
         request = RequestFactory().get(reverse('skinali'), {'q': 'океан'})
         view = SkinaliAll()
@@ -4914,7 +4953,7 @@ class SessionFavoritesTests(TestCase):
             '</span>',
             html=True,
         )
-        self.assertContains(response, 'data-fancybox="catalog-gallery"')
+        self.assertContains(response, 'data-fancybox="catalog-images"')
         self.assertContains(response, 'data-caption-template="catalog-gallery-caption-')
         self.assertContains(response, 'class="catalog-modal__title"')
         self.assertNotContains(response, 'class="catalog-modal__image-number"')

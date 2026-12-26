@@ -5,7 +5,7 @@
     <ul>
       {% if page_obj.has_previous %}
       <li class="page-num page-num-arrow">
-        <a href="?page={{ page_obj.previous_page_number }}{{ col_tag }}"
+        <a href="?page={{ page_obj.previous_page_number }}{{ col_tag }}{{ pagination_fragment }}"
            aria-label="Назад на одну страницу"
            title="Назад на одну страницу">&larr;</a>
       </li>
@@ -14,7 +14,7 @@
       {% for item in pages %}
         {% if item.is_gap %}
           <li class="page-num">
-            <a href="?page={{ item.number }}{{ col_tag }}"
+            <a href="?page={{ item.number }}{{ col_tag }}{{ pagination_fragment }}"
                aria-label="Перейти на страницу {{ item.number }}"
                title="Перейти на страницу {{ item.number }}">...</a>
           </li>
@@ -22,14 +22,14 @@
           <li class="page-num page-num-selected" aria-current="page">{{ item.number }}</li>
         {% else %}
           <li class="page-num">
-            <a href="?page={{ item.number }}{{ col_tag }}">{{ item.number }}</a>
+            <a href="?page={{ item.number }}{{ col_tag }}{{ pagination_fragment }}">{{ item.number }}</a>
           </li>
         {% endif %}
       {% endfor %}
 
       {% if page_obj.has_next %}
       <li class="page-num page-num-arrow">
-        <a href="?page={{ page_obj.next_page_number }}{{ col_tag }}"
+        <a href="?page={{ page_obj.next_page_number }}{{ col_tag }}{{ pagination_fragment }}"
            aria-label="Вперёд на одну страницу"
            title="Вперёд на одну страницу">&rarr;</a>
       </li>

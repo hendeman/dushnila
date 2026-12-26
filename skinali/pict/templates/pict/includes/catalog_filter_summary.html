@@ -1,0 +1,26 @@
+{% if selected_category or selected_color_options %}
+  <p class="catalog-filter-summary">
+    {% if selected_category %}
+      <span class="catalog-filter-summary__category">
+        <strong class="catalog-filter-summary__label">Категория:</strong> «{{ selected_category }}»
+      </span>
+    {% endif %}
+    {% if selected_color_options %}
+      <span class="catalog-filter-summary__colors">
+        <strong class="catalog-filter-summary__label">Цвет:</strong>
+        {% for option in selected_color_options %}
+          <a class="catalog-filter-summary__chip"
+             href="{{ option.toggle_url }}"
+             aria-label="Убрать цвет: {{ option.color }}">
+            <span class="catalog-filter-summary__sample"
+                  style="--color-option-fill: {{ option.color.slug_color }};"
+                  aria-hidden="true"></span>
+            <span>{{ option.color }}</span>
+            <span class="catalog-filter-summary__remove" aria-hidden="true"></span>
+          </a>
+        {% endfor %}
+      </span>
+    {% endif %}
+    <a class="catalog-filter-summary__reset" href="{{ filter_reset_url }}">Сбросить фильтр</a>
+  </p>
+{% endif %}

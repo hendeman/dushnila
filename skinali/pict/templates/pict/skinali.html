@@ -83,32 +83,8 @@
 {% include 'pict/includes/category_navigation.html' with categories=list_cat selected_category=selected_category color_query=color_query %}
 {% include 'pict/includes/color_filter_navigation.html' %}
 
-{% if selected_category or selected_color_options %}
-  <p class="catalog-filter-summary">
-    {% if selected_category %}
-      <span class="catalog-filter-summary__category">
-        <strong class="catalog-filter-summary__label">Категория:</strong> «{{ selected_category }}»
-      </span>
-    {% endif %}
-    {% if selected_color_options %}
-      <span class="catalog-filter-summary__colors">
-        <strong class="catalog-filter-summary__label">Цвет:</strong>
-        {% for option in selected_color_options %}
-          <a class="catalog-filter-summary__chip"
-             href="{{ option.toggle_url }}"
-             aria-label="Убрать цвет: {{ option.color }}">
-            <span class="catalog-filter-summary__sample"
-                  style="--color-option-fill: {{ option.color.slug_color }};"
-                  aria-hidden="true"></span>
-            <span>{{ option.color }}</span>
-            <span class="catalog-filter-summary__remove" aria-hidden="true"></span>
-          </a>
-        {% endfor %}
-      </span>
-    {% endif %}
-    <a class="catalog-filter-summary__reset" href="{% url 'skinali' %}">Сбросить фильтр</a>
-  </p>
-{% endif %}
+{% url 'skinali' as catalog_reset_url %}
+{% include 'pict/includes/catalog_filter_summary.html' with selected_category=selected_category selected_color_options=selected_color_options filter_reset_url=catalog_reset_url only %}
 
 {% if list_tag %}
   <nav class="list-pages-tags" aria-labelledby="popular-tags-title">
@@ -128,7 +104,7 @@
 
 {% if not is_search or search_is_valid %}
   {% if page_obj.object_list %}
-    <div class="container catalog-gallery">
+    <div class="container catalog-gallery" id="catalog-gallery">
       {% for p in page_obj %}
         <div class="item-block">
           {% include 'pict/includes/gallery_item.html' with p=p favorite_ids=favorite_ids show_catalog_favorite=True %}
@@ -152,7 +128,7 @@
 
 
 {% if not is_search or search_is_valid %}
-  {% include 'pict/includes/paginator.html' %}
+  {% include 'pict/includes/paginator.html' with pagination_fragment='#catalog-gallery' %}
 {% endif %}
 
 <script src="{% static 'skinali/js/mobile-filters.js' %}?rev=5" {% if is_search %}defer{% else %}data-restore-scroll-early{% endif %}></script>
