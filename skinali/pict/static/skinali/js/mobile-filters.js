@@ -3,6 +3,7 @@
   const FILTER_LINK_SELECTOR = [
     '.catalog-categories a',
     '.list-pages-color a',
+    'a.catalog-filter-summary__chip',
     '.mobile-filter-dialog a',
     '.finished-work-types a'
   ].join(', ');

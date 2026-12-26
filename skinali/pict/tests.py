@@ -212,7 +212,7 @@ class PopularTagsTests(TestCase):
             pictures.append(picture)
         return pictures
 
-    def test_category_uses_global_tags_sorted_and_limited_to_ten(self):
+    def test_category_uses_local_tags_sorted_and_limited_to_ten(self):
         response = self.client.get(
             reverse('skinali', kwargs={'slug_cat': self.first_category.slug})
         )
@@ -223,19 +223,28 @@ class PopularTagsTests(TestCase):
 
         self.assertEqual(len(tags), 10)
         self.assertEqual(totals, sorted(totals, reverse=True))
-        self.assertEqual(tags[0].slug, self.cross_category_tag.slug)
-        self.assertEqual(tags[0].total, 4)
+        self.assertEqual(tags[0].slug, self.first_tag.slug)
+        self.assertEqual(tags[0].total, 3)
+        self.assertEqual(tags[1].slug, self.cross_category_tag.slug)
+        self.assertEqual(tags[1].total, 2)
         self.assertTrue(any(tag.total == 1 for tag in tags))
         self.assertIn(self.first_tag.slug, tag_slugs)
-        self.assertIn(self.second_tag.slug, tag_slugs)
+        self.assertNotIn(self.second_tag.slug, tag_slugs)
         self.assertContains(response, f'>{self.first_tag.tag}</a>', html=False)
         self.assertNotContains(response, f'{self.first_tag.tag} (3)')
-        self.assertContains(response, 'Популярные теги:')
         self.assertContains(
             response,
-            f'<p class="catalog-filter-summary">{self.first_category.cat}</p>',
+            '<h2 class="list-pages-tags__title" id="popular-tags-title">Популярные теги:</h2>',
             html=True,
         )
+        self.assertContains(
+            response,
+            '<span class="catalog-filter-summary__category">'
+            '<strong class="catalog-filter-summary__label">Категория:</strong> '
+            f'«{self.first_category.cat}»</span>',
+            html=True,
+        )
+        self.assertNotContains(response, 'class="catalog-filter-summary__colors"')
         self.assertContains(response, 'data-fancybox="catalog-gallery"')
         self.assertContains(response, 'data-caption-template="catalog-gallery-caption-')
         self.assertContains(response, 'data-caption="Описание изображения 100"')
@@ -284,6 +293,7 @@ class PopularTagsTests(TestCase):
 
     def test_all_catalog_keeps_global_counts_and_ten_tag_limit(self):
         response = self.client.get(reverse('skinali'))
+        self.assertNotContains(response, 'class="catalog-filter-summary"')
         mobile_filters_script = Path(
             settings.BASE_DIR,
             'pict/static/skinali/js/mobile-filters.js',
@@ -313,7 +323,7 @@ class PopularTagsTests(TestCase):
             f'<a href="{reverse("skinali")}">Все</a>',
             html=True,
         )
-        self.assertContains(response, '<div class="list-all">Все цвета</div>', html=True)
+        self.assertNotContains(response, '<div class="list-all">Все цвета</div>', html=True)
         self.assertContains(response, 'placeholder="Поиск, например море"')
         self.assertContains(response, 'href="/static/skinali/css/styles.css')
         self.assertContains(response, 'skinali/images/logo_skinali.png', count=1)
@@ -400,6 +410,7 @@ class PopularTagsTests(TestCase):
         )
         self.assertIn("'.catalog-categories a'", mobile_filters_script)
         self.assertIn("'.list-pages-color a'", mobile_filters_script)
+        self.assertIn("'a.catalog-filter-summary__chip'", mobile_filters_script)
         self.assertIn("'.mobile-filter-dialog a'", mobile_filters_script)
         self.assertIn('window.sessionStorage.setItem', mobile_filters_script)
         self.assertIn(
@@ -784,12 +795,8 @@ class PopularTagsTests(TestCase):
             response,
             'class="color-option__selected-mark" aria-hidden="true"',
         )
-        self.assertContains(response, 'class="list-all__reset"')
-        self.assertContains(
-            response,
-            'class="list-all__reset-icon" aria-hidden="true">&times;</span>',
-        )
-        self.assertContains(response, 'Сбросить цвета')
+        self.assertNotContains(response, 'Сбросить цвета')
+        self.assertContains(response, 'class="catalog-filter-summary__reset"')
         self.assertNotContains(response, 'data-mobile-color-reset')
         self.assertNotContains(
             response,
@@ -813,20 +820,43 @@ class PopularTagsTests(TestCase):
             response.context['selected_color_slugs'],
             ('red', 'blue'),
         )
+        top_tag = response.context['list_tag'][0]
+        self.assertEqual(top_tag, self.first_tag)
+        self.assertEqual(top_tag.total, 3)
         self.assertContains(
             response,
-            '<p class="catalog-filter-summary">'
-            'Первая. Выбранные цвета: Красный, Синий'
-            '</p>',
+            '<strong class="catalog-filter-summary__label">Цвет:</strong>',
+            html=True,
+        )
+        for color, remaining_color in (
+            (self.selected_color, self.second_color),
+            (self.second_color, self.selected_color),
+        ):
+            self.assertContains(
+                response,
+                '<a class="catalog-filter-summary__chip" '
+                f'href="{self.first_category.get_absolute_url()}?color={remaining_color.slug_color}" '
+                f'aria-label="Убрать цвет: {color}">'
+                '<span class="catalog-filter-summary__sample" '
+                f'style="--color-option-fill: {color.slug_color};" aria-hidden="true"></span> '
+                f'<span>{color}</span> '
+                '<span class="catalog-filter-summary__remove" aria-hidden="true"></span>'
+                '</a>',
+                html=True,
+            )
+        self.assertContains(
+            response,
+            f'<a class="catalog-filter-summary__reset" href="{reverse("skinali")}">'
+            'Сбросить фильтр</a>',
             html=True,
         )
         response_html = response.content.decode()
         self.assertLess(
-            response_html.index('id="popular-tags-title"'),
             response_html.index('class="catalog-filter-summary"'),
+            response_html.index('id="popular-tags-title"'),
         )
         self.assertLess(
-            response_html.index('class="catalog-filter-summary"'),
+            response_html.index('id="popular-tags-title"'),
             response_html.index('class="container catalog-gallery"'),
         )
         self.assertContains(
@@ -852,11 +882,11 @@ class PopularTagsTests(TestCase):
             f'{self.first_category.get_absolute_url()}'
             '?color=red&amp;color=blue&amp;color=green'
         )
-        self.assertContains(response, f'href="{remove_url}"', count=1)
+        self.assertContains(response, f'href="{remove_url}"', count=2)
         self.assertContains(
             response,
             'aria-label="Убрать цвет: Красный"',
-            count=1,
+            count=2,
         )
         self.assertContains(
             response,
@@ -942,6 +972,8 @@ class PopularTagsTests(TestCase):
 
         self.assertEqual(response.context['paginator'].count, 0)
         self.assertContains(response, 'Выберите сюжет по теме и цвету.', count=1)
+        self.assertContains(response, 'class="catalog-filter-summary__colors"')
+        self.assertNotContains(response, 'class="catalog-filter-summary__category"')
         self.assertContains(response, 'class="search-empty catalog-filter-empty"')
         self.assertContains(response, 'Пока нет изображений')
         self.assertContains(
@@ -1381,6 +1413,15 @@ class TagPageAndSitemapTests(TestCase):
 
         self.assertGreater(home_page.updated_at, old_timestamp)
         self.assertGreater(finished_works_page.updated_at, old_timestamp)
+
+    def test_catalog_category_hides_popular_tags_when_there_are_no_public_tags(self):
+        for category in (self.empty_category, self.hidden_category):
+            with self.subTest(category=category.slug):
+                response = self.client.get(category.get_absolute_url())
+
+                self.assertEqual(list(response.context['list_tag']), [])
+                self.assertNotContains(response, 'class="list-pages-tags"')
+                self.assertNotContains(response, 'Популярные теги:')
 
     def test_catalog_navigation_contains_all_categories(self):
         additional_categories = [
@@ -3537,10 +3578,8 @@ class PublicationTests(TestCase):
         )
         self.assertEqual(list(tag_response.context['object_list']), [])
         self.assertEqual(list(search_response.context['object_list']), [])
-        self.assertNotIn(
-            self.hidden_tag,
-            list(catalog_response.context['list_tag']),
-        )
+        for response in (catalog_response, category_response):
+            self.assertEqual(list(response.context['list_tag']), [self.published_tag])
         self.assertNotContains(catalog_response, self.hidden_picture.photo.url)
 
 
