@@ -650,9 +650,12 @@ ul.mainmenu li > [aria-current="page"],
 	font-weight: 700;
 }
 
-.site-search__submit:hover,
-.site-search__submit:focus-visible {
+.site-search__submit:enabled:is(:hover, :focus-visible) {
 	background: #60785c;
+}
+
+.site-search__submit:disabled {
+	cursor: not-allowed;
 }
 
 .site-search__hint,
@@ -2813,10 +2816,16 @@ ul.mainmenu li > [aria-current="page"],
 }
 
 .catalog-pagination {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 10px 24px;
 	margin: 32px 0 20px;
 }
 
 .catalog-pagination ul {
+	max-width: 100%;
 	gap: 4px;
 }
 
@@ -2854,6 +2863,71 @@ ul.mainmenu li > [aria-current="page"],
 	font-size: 20px;
 }
 
+.catalog-pagination__jump {
+	display: inline-flex;
+	flex: 0 0 auto;
+	height: 44px;
+	margin: 0;
+}
+
+.catalog-pagination__jump[hidden] {
+	display: none;
+}
+
+.catalog-pagination__jump input,
+.catalog-pagination__jump button {
+	box-sizing: border-box;
+	margin: 0;
+	font: inherit;
+	font-size: 14px;
+	text-align: center;
+}
+
+.catalog-pagination__jump input {
+	width: 94px;
+	padding: 0 12px;
+	border: 1px solid #c9cbc4;
+	border-right: 0;
+	border-radius: 999px 0 0 999px;
+	color: #1f231f;
+	background: #fbfaf6;
+}
+
+.catalog-pagination__jump input::placeholder {
+	color: #596056;
+	opacity: 1;
+}
+
+.catalog-pagination__jump button {
+	min-width: 52px;
+	padding: 0 12px;
+	border: 0;
+	border-radius: 0 999px 999px 0;
+	color: #fff;
+	background: #1f2722;
+	cursor: pointer;
+}
+
+.catalog-pagination__jump button:enabled:hover {
+	background: #39483e;
+}
+
+.catalog-pagination__jump button:disabled {
+	cursor: not-allowed;
+}
+
+.catalog-pagination__jump input:focus {
+	border-color: #596056;
+	outline: none;
+}
+
+.catalog-pagination__jump button:focus-visible {
+	position: relative;
+	z-index: 1;
+	outline: 2px solid #6f8a68;
+	outline-offset: 2px;
+}
+
 .color{
 width:50px;
 height:50px;
@@ -2885,7 +2959,7 @@ background-color: coral;
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: center;
-	gap: 10px 20px;
+	gap: 20px;
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -2947,6 +3021,17 @@ background-color: coral;
 
 .color-option__link--selected {
 	position: relative;
+}
+
+.color-option__link--selected::after {
+	content: "";
+	position: absolute;
+	inset: auto 16% -8px;
+	height: 3px;
+	border-radius: 999px;
+	background: var(--color-option-fill);
+	box-shadow: 0 0 0 .5px #1f231f40;
+	pointer-events: none;
 }
 
 .list-pages-color .color-option--disabled {
@@ -4865,6 +4950,10 @@ background-color: coral;
 	.catalog-categories,
 	.list-pages-color {
 		display: none;
+	}
+
+	.catalog-pagination {
+		flex-direction: column;
 	}
 
 	.catalog-pagination ul {

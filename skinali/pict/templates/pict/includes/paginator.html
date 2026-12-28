@@ -1,4 +1,4 @@
-{% load pagination %}
+{% load static l10n pagination %}
 {% if page_obj.has_other_pages %}
   {% pagination_items page_obj as pages %}
   <nav class="list-pages catalog-pagination" aria-label="Пагинация">
@@ -35,5 +35,18 @@
       </li>
       {% endif %}
     </ul>
+    {% with last_page=page_obj.paginator.num_pages %}
+      {% if last_page >= 4 %}
+        <form class="catalog-pagination__jump" data-pagination-jump
+              data-last-page="{{ last_page|unlocalize }}"
+              data-page-url="?page={{ col_tag }}{{ pagination_fragment }}"
+              aria-label="Переход на страницу" novalidate hidden>
+          <input type="text" name="page" inputmode="numeric" autocomplete="off"
+                 placeholder="№ стр." aria-label="Номер страницы от 1 до {{ last_page|unlocalize }}" required>
+          <button type="submit" disabled>ОК</button>
+        </form>
+        <script src="{% static 'skinali/js/pagination-jump.js' %}?rev=3" defer></script>
+      {% endif %}
+    {% endwith %}
   </nav>
 {% endif %}

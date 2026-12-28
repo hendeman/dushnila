@@ -2211,10 +2211,23 @@ class PaginatorTemplateTests(SimpleTestCase):
                 html = self.render_paginator(5, 181, col_tag=query, pagination_fragment=fragment)
                 hrefs = re.findall(r'href="([^"]+)"', html)
 
+                self.assertIn('data-last-page="181"', html)
+                self.assertIn(f'data-page-url="?page={escape(query)}{fragment}"', html)
                 self.assertEqual(len(hrefs), 7)
                 for href in hrefs:
                     self.assertTrue(href.endswith(f'{escape(query)}{fragment}'))
                     self.assertIn('&amp;', href)
+
+    def test_page_jump_requires_at_least_four_pages(self):
+        for num_pages in (2, 3, 4):
+            with self.subTest(num_pages=num_pages):
+                html = self.render_paginator(1, num_pages)
+
+                self.assertIn('catalog-pagination', html)
+                self.assertEqual('data-pagination-jump' in html, num_pages >= 4)
+                self.assertEqual('pagination-jump.js' in html, num_pages >= 4)
+                if num_pages >= 4:
+                    self.assertInHTML('<button type="submit" disabled>ОК</button>', html)
 
     def test_single_or_empty_page_has_no_navigation(self):
         for num_pages in (0, 1):
