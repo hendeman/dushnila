@@ -171,6 +171,7 @@ ContactRequest  1───0..1  QuizSubmission  *───1  Quiz
 | `description` | `TextField` | необязательное описание (`blank=True`) |
 | `photo` | `ImageField(max_length=255)` | единственная фотография работы; загрузка в `finished_works/`, имя нового файла формируется из поля `name` |
 | `is_published` | `BooleanField` | независимый флаг публичного показа, по умолчанию `True`; verbose name «Опубликовано» |
+| `another` | `BooleanField` | отметка «Чужая работа», по умолчанию `False`; используется для массовых действий в admin |
 | `glass_type` | `CharField(10)` | обязательный фиксированный выбор: `standard` («Обычное»), `optiwhite` («Optiwhite») или `diamant` («Diamant»); по умолчанию `standard` |
 | `skinali_type` | `CharField(11)` | обязательный фиксированный выбор: `print` («Печать»), `paint` («Покраска») или `transparent` («Прозрачное»); по умолчанию `print` |
 | `paint_color` | `CharField(50)` | цвет покраски в свободном формате, например `RAL 9000`; пустая строка для остальных типов |

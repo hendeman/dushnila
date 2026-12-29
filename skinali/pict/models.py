@@ -573,6 +573,7 @@ class FinishedWork(models.Model):
         verbose_name='Фото',
     )
     is_published = models.BooleanField(default=True, verbose_name='Опубликовано')
+    another = models.BooleanField(default=False, verbose_name='Чужая работа')
     glass_type = models.CharField(
         max_length=10,
         choices=GlassType.choices,

@@ -13,6 +13,29 @@
 	max-width: 100%;
 }
 
+.app-pict.model-pict #result_list th.column-name {
+	width: 1%;
+	white-space: normal;
+}
+
+.app-pict.model-pict #result_list th.column-name .text {
+	width: min-content;
+	padding-inline: 0;
+}
+
+.app-pict.model-pict #result_list th.column-name.sorted .sortoptions {
+	float: none;
+}
+
+#result_list td.field-is_published {
+	vertical-align: middle;
+}
+
+#result_list td.field-is_published input[type="checkbox"] {
+	display: block;
+	margin-inline: auto;
+}
+
 /* Просмотренные заявки остаются читаемыми, но визуально уступают новым. */
 #result_list a.contact-request-name--viewed,
 #result_list a.contact-request-name--viewed:link,

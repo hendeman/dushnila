@@ -3606,6 +3606,57 @@ class PublicationTests(TestCase):
         self.assertIn('is_published', work_admin.fields)
         self.assertIn('is_published', work_admin.list_filter)
 
+    def test_another_work_checkbox_and_global_publication_actions(self):
+        self.client.force_login(get_user_model().objects.create_superuser(username='work-editor'))
+        add_form = self.client.get(reverse('admin:pict_finishedwork_add')).context['adminform'].form
+        self.assertHTMLEqual(
+            str(add_form['another']),
+            '<input type="checkbox" name="another" id="id_another">',
+        )
+        self.assertEqual(add_form.fields['another'].label, 'Чужая работа')
+        self.assertFalse(self.published_work.another)
+
+        another_work = FinishedWork.objects.create(name='Чужая кухня', another=True)
+        hidden_work = FinishedWork.objects.create(
+            name='Скрытая работа',
+            is_published=False,
+        )
+        url = reverse(
+            'admin:pict_finishedwork_changelist',
+            query={'q': 'Опубликованная'},
+        )
+        for action, published in (
+            ('unpublish_another_works', False),
+            ('publish_another_works', True),
+        ):
+            with self.subTest(action=action):
+                previous_updated_at = another_work.updated_at
+                response = self.client.post(url, {'action': action, 'index': '0'})
+                self.assertRedirects(response, url, fetch_redirect_response=False)
+                another_work.refresh_from_db()
+                self.assertIs(another_work.is_published, published)
+                self.assertGreater(another_work.updated_at, previous_updated_at)
+                self.published_work.refresh_from_db()
+                hidden_work.refresh_from_db()
+                self.assertTrue(self.published_work.is_published)
+                self.assertFalse(hidden_work.is_published)
+
+    def test_global_publication_requires_change_permission(self):
+        user = get_user_model().objects.create_user(username='work-viewer', is_staff=True)
+        user.user_permissions.add(Permission.objects.get(
+            content_type__app_label='pict',
+            codename='view_finishedwork',
+        ))
+        self.client.force_login(user)
+        work = FinishedWork.objects.create(name='Чужая кухня', another=True)
+        response = self.client.post(
+            reverse('admin:pict_finishedwork_changelist'),
+            {'action': 'unpublish_another_works', 'index': '0'},
+        )
+        self.assertEqual(response.status_code, 403)
+        work.refresh_from_db()
+        self.assertTrue(work.is_published)
+
     def test_catalog_routes_and_popular_tags_hide_unpublished_pictures(self):
         catalog_response = self.client.get(reverse('skinali'))
         category_response = self.client.get(

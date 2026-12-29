@@ -5,15 +5,16 @@ from pathlib import Path
 from django import forms
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.db import router, transaction
 from django.db.models import Exists, OuterRef, Q
-from django.http import HttpResponseNotAllowed
+from django.http import HttpResponseNotAllowed, HttpResponseRedirect
 from django.urls import path, reverse
+from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 from sorl.thumbnail.shortcuts import get_thumbnail
 from skinali.admin_order import reorder_admin_objects
 from sitecontent.admin_seo import SeoAdminMixin
-from sitecontent.models import CatalogSearchSettings
+from sitecontent.models import CatalogSearchSettings, SitePage
 
 from pict.admin_ai_import import PictAIImportAdminMixin
 from pict.forms import FinishedWorkAdminForm, PictAdminForm
@@ -28,6 +29,7 @@ from pict.models import (
     pict_photo_upload_to,
 )
 from pict.services.photo_cleanup import remove_unused_photo
+from pict.signals import touch_site_pages
 
 
 logger = logging.getLogger(__name__)
@@ -576,6 +578,7 @@ class FinishedWorkAdmin(
     fields = [
         'name',
         'is_published',
+        'another',
         'glass_type',
         'skinali_type',
         'catalog_image',
@@ -588,7 +591,8 @@ class FinishedWorkAdmin(
     ]
     ordering = ['-created_at', '-id']
     list_per_page = 20
-    actions = ['rename_photos_from_name']
+    global_publication_actions = ('unpublish_another_works', 'publish_another_works')
+    actions = ['rename_photos_from_name', *global_publication_actions]
 
     class Media(AdminImagePreviewMixin.Media):
         js = AdminImagePreviewMixin.Media.js + (
@@ -601,6 +605,49 @@ class FinishedWorkAdmin(
             .select_related('catalog_image')
             .prefetch_related('catalog_image__cat')
         )
+
+    def changelist_view(self, request, extra_context=None):
+        # Django требует выбрать строки даже для действий над всем списком.
+        if request.method == 'POST' and 'index' in request.POST and '_save' not in request.POST:
+            action_name = request.POST.get('action')
+            if action_name in self.global_publication_actions:
+                action = self.get_actions(request).get(action_name)
+                if action is None:
+                    raise PermissionDenied
+                return action[0](self, request, self.get_queryset(request))
+        return super().changelist_view(request, extra_context=extra_context)
+
+    @admin.action(
+        description='Снять с публикации все «Чужие работы»',
+        permissions=['change'],
+    )
+    def unpublish_another_works(self, request, queryset):
+        return self._set_another_works_publication(request, is_published=False)
+
+    @admin.action(
+        description='Добавить в публикацию все «Чужие работы»',
+        permissions=['change'],
+    )
+    def publish_another_works(self, request, queryset):
+        return self._set_another_works_publication(request, is_published=True)
+
+    def _set_another_works_publication(self, request, *, is_published):
+        using = router.db_for_write(self.model)
+        changed_at = timezone.now()
+        works = self.get_queryset(request).using(using).filter(
+            another=True,
+            is_published=not is_published,
+        )
+        with transaction.atomic(using=using):
+            updated_count = works.update(is_published=is_published, updated_at=changed_at)
+            if updated_count:
+                touch_site_pages(
+                    (SitePage.Code.HOME, SitePage.Code.FINISHED_WORKS),
+                    changed_at=changed_at,
+                    using=using,
+                )
+        self.message_user(request, f'Изменено записей — {updated_count}.', messages.SUCCESS)
+        return HttpResponseRedirect(request.get_full_path())
 
     @admin.action(
         description='Переименовать файлы по имени',
