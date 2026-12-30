@@ -2842,7 +2842,8 @@ ul.mainmenu li > [aria-current="page"],
 }
 
 .catalog-pagination ul .page-num-selected {
-	padding: 0 20px;
+	flex: 0 0 var(--page-item-height);
+	min-width: 0;
 	border-color: #1f2722;
 	color: #fff;
 	background: #1f2722;
@@ -5005,15 +5006,13 @@ background-color: coral;
 	}
 
 	.catalog-pagination ul .page-num {
-		flex: 0 1 40px;
-		min-width: 0;
-		padding: 0;
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
 
-	.catalog-pagination ul .page-num-selected {
-		flex: 0 0 var(--page-item-height);
+	.catalog-pagination ul .page-num:not(.page-num-selected) {
+		flex: 0 1 40px;
+		min-width: 0;
 	}
 
 	.catalog-pagination .page-num > a {
