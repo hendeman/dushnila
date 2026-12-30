@@ -3,6 +3,7 @@ import re
 import time
 import xml.etree.ElementTree as ElementTree
 from datetime import datetime, timedelta
+from html import unescape
 from io import BytesIO, StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -2124,18 +2125,18 @@ class PaginatorTemplateTests(SimpleTestCase):
     @staticmethod
     def visible_labels(html):
         return [
-            re.sub(r'<[^>]+>', '', item).strip()
+            unescape(re.sub(r'<[^>]+>', '', item).strip()).removesuffix('\ufe0e')
             for item in re.findall(r'<li\b[^>]*>(.*?)</li>', html, re.S)
         ]
 
     def test_first_and_last_pages_match_compact_layout(self):
         cases = (
-            (1, ['1', '2', '3', '...', '181', '&rarr;']),
-            (2, ['&larr;', '1', '2', '3', '...', '181', '&rarr;']),
-            (3, ['&larr;', '1', '2', '3', '...', '181', '&rarr;']),
-            (179, ['&larr;', '1', '...', '179', '180', '181', '&rarr;']),
-            (180, ['&larr;', '1', '...', '179', '180', '181', '&rarr;']),
-            (181, ['&larr;', '1', '...', '179', '180', '181']),
+            (1, ['1', '2', '3', '...', '181', '▶']),
+            (2, ['◀', '1', '2', '3', '...', '181', '▶']),
+            (3, ['◀', '1', '2', '3', '...', '181', '▶']),
+            (179, ['◀', '1', '...', '179', '180', '181', '▶']),
+            (180, ['◀', '1', '...', '179', '180', '181', '▶']),
+            (181, ['◀', '1', '...', '179', '180', '181']),
         )
         for page_number, labels in cases:
             with self.subTest(page_number=page_number):
@@ -2152,7 +2153,7 @@ class PaginatorTemplateTests(SimpleTestCase):
 
         self.assertEqual(
             self.visible_labels(html),
-            ['&larr;', '1', '...', '4', '5', '...', '181', '&rarr;'],
+            ['◀', '1', '...', '4', '5', '...', '181', '▶'],
         )
         for target in (2, 93):
             self.assertInHTML(
@@ -2166,8 +2167,8 @@ class PaginatorTemplateTests(SimpleTestCase):
 
     def test_single_missing_page_is_shown_as_a_number(self):
         cases = (
-            (4, 181, ['&larr;', '1', '2', '3', '4', '...', '181', '&rarr;']),
-            (1, 5, ['1', '2', '3', '4', '5', '&rarr;']),
+            (4, 181, ['◀', '1', '2', '3', '4', '...', '181', '▶']),
+            (1, 5, ['1', '2', '3', '4', '5', '▶']),
         )
         for page_number, num_pages, labels in cases:
             with self.subTest(page_number=page_number, num_pages=num_pages):
@@ -2192,13 +2193,13 @@ class PaginatorTemplateTests(SimpleTestCase):
             with self.subTest(page_number=page_number, num_pages=num_pages):
                 html = self.render_paginator(page_number, num_pages)
                 for available, target, label, arrow in (
-                    (page_number > 1, page_number - 1, 'Назад', '&larr;'),
-                    (page_number < num_pages, page_number + 1, 'Вперёд', '&rarr;'),
+                    (page_number > 1, page_number - 1, 'Назад', '◀'),
+                    (page_number < num_pages, page_number + 1, 'Вперёд', '▶'),
                 ):
                     if available:
                         self.assertInHTML(
                             f'<a href="?page={target}" aria-label="{label} на одну страницу" '
-                            f'title="{label} на одну страницу">{arrow}</a>',
+                            f'title="{label} на одну страницу">{arrow}&#xfe0e;</a>',
                             html,
                         )
                     else:

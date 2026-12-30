@@ -7,7 +7,7 @@
       <li class="page-num page-num-arrow">
         <a href="?page={{ page_obj.previous_page_number }}{{ col_tag }}{{ pagination_fragment }}"
            aria-label="Назад на одну страницу"
-           title="Назад на одну страницу">&larr;</a>
+           title="Назад на одну страницу">◀&#xfe0e;</a>
       </li>
       {% endif %}
 
@@ -31,7 +31,7 @@
       <li class="page-num page-num-arrow">
         <a href="?page={{ page_obj.next_page_number }}{{ col_tag }}{{ pagination_fragment }}"
            aria-label="Вперёд на одну страницу"
-           title="Вперёд на одну страницу">&rarr;</a>
+           title="Вперёд на одну страницу">▶&#xfe0e;</a>
       </li>
       {% endif %}
     </ul>
@@ -41,8 +41,11 @@
               data-last-page="{{ last_page|unlocalize }}"
               data-page-url="?page={{ col_tag }}{{ pagination_fragment }}"
               aria-label="Переход на страницу" novalidate hidden>
-          <input type="text" name="page" inputmode="numeric" autocomplete="off"
-                 placeholder="№ стр." aria-label="Номер страницы от 1 до {{ last_page|unlocalize }}" required>
+          <label class="catalog-pagination__jump-field">
+            <span>Перейти к:</span>
+            <input type="text" name="page" inputmode="numeric" autocomplete="off"
+                   placeholder="№ страницы" aria-label="Перейти к странице от 1 до {{ last_page|unlocalize }}" required>
+          </label>
           <button type="submit" disabled>ОК</button>
         </form>
         <script src="{% static 'skinali/js/pagination-jump.js' %}?rev=3" defer></script>
